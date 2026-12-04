@@ -18,6 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r run test",
+    "test:coverage": "pnpm -r run test:coverage",
+    "coverage:summary": "node scripts/coverage-summary.ts",
     "verify:build": "node scripts/verify-build.ts",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm verify:build",
     "prepare": "husky"

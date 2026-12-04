@@ -1,5 +1,15 @@
 # Usage analytics API
 
+The full contract is in [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1). It lists every endpoint, parameter and schema, with real request and response examples for the success, empty, missing-data and error cases. Open it in Swagger UI or Redoc, or import it into Postman (Import → file) to get a ready-made collection.
+
+## Logging
+
+The API logs with [pino](https://getpino.io) (`apps/api/src/logging/`). Each request writes one line with the method, full path, query, status, duration and request ID. Successes log at `info`, 4xx at `warn` (with the validation reasons), and 5xx at `error` (with the stack, which the client never sees). Headers, cookies and IP addresses are never logged. On Vercel the request ID is Vercel's own `x-vercel-id`, and every response returns it as `x-request-id`.
+
+- Locally, in a terminal, lines are pretty-printed. Everywhere else they are JSON, one per line.
+- Set `LOG_LEVEL` (`debug`, `info`, `warn`, `error` or `silent`) to change the level. Tests are silent by default.
+- In Vercel: Project → Logs, then filter by path, status or level, or search the request ID.
+
 Start the API with `pnpm dev:api`. The examples use the default port of 3000. In Windows PowerShell, use `pnpm.cmd dev:api` and `curl.exe` if PowerShell resolves the default launchers differently.
 
 ```sh

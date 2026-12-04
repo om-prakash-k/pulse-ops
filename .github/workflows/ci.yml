@@ -36,8 +36,24 @@ jobs:
         run: pnpm format:check
       - name: TypeScript
         run: pnpm typecheck
-      - name: Tests
-        run: pnpm test
+      # Same tests as `pnpm test`, plus coverage. Fails if coverage drops
+      # below the thresholds in each app's vitest.config.ts.
+      - name: Tests with coverage
+        run: pnpm test:coverage
+      # Published even when tests or thresholds fail, to show what dropped.
+      - name: Publish coverage summary
+        if: ${{ !cancelled() }}
+        run: pnpm coverage:summary
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            apps/api/coverage
+            apps/web/coverage
+          retention-days: 14
+          if-no-files-found: warn
 
   # Runs only after validation passes, so a failed check never produces a build.
   build:

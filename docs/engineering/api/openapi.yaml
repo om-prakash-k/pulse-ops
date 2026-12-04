@@ -1,0 +1,1017 @@
+openapi: 3.1.0
+info:
+  title: PulseOps Usage API
+  version: 1.0.0
+  summary: Read-only analytics over 30 days of usage data for eight services.
+  description: |
+    The API loads `data/service-usage.json` once at startup, applies the
+    data-quality policy, and serves aggregates, trends and insights.
+
+    **Data-quality policy, applied before any metric is calculated:**
+    - An exact duplicate row is counted once.
+    - Rows that conflict for the same date and service are left out of every
+      metric (quarantined) and kept for audit at `GET /quality/records`.
+    - A missing daily P95 is ignored by P95 averages. The row's traffic still counts.
+    - A negative cost is ignored by cost totals. The rest of the row still counts.
+
+    **Conventions:**
+    - Every analytics response is wrapped as `{ data, meta }`. `meta` echoes the
+      resolved selection.
+    - Dates are inclusive calendar dates (`YYYY-MM-DD`). They default to the
+      snapshot bounds, 2026-10-01 to 2026-10-30.
+    - A rate or mean that cannot be calculated is `null`, never `0`.
+    - Error rate is in percent. The weighted error rate is
+      `100 × total errors / total requests`, not an average of daily rates.
+    - Every endpoint rejects unknown, repeated or invalid query parameters with
+      `400 VALIDATION_ERROR`.
+
+    **Example values** below are real responses from the snapshot.
+
+    **Import:** open this file in Swagger UI or Redoc, or use Postman → Import
+    to get a ready-made collection.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:3000
+    description: Local (`pnpm dev`)
+  - url: https://pulse-ops-lac.vercel.app
+    description: Vercel deployment
+tags:
+  - name: Health
+  - name: Usage
+    description: Aggregates and daily trends.
+  - name: Services
+    description: Per-service metrics and series.
+  - name: Insights
+    description: Deterministic deterioration rules.
+  - name: Quality
+    description: Source coverage and data-quality audit.
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Liveness check
+      responses:
+        '200':
+          description: The API is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+              example: { status: ok }
+
+  /api/v1/summary:
+    get:
+      tags: [Usage]
+      operationId: getSummary
+      summary: Totals for the selection (the dashboard KPIs)
+      description: |
+        Returns total requests, weighted error rate, mean daily P95 and valid
+        cost for the selected service, dates and search, plus how many rows
+        each figure is based on.
+      parameters:
+        - $ref: '#/components/parameters/service'
+        - $ref: '#/components/parameters/region'
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/search'
+      responses:
+        '200':
+          description: Totals for the selection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryResponse'
+              examples:
+                fullSnapshot:
+                  summary: Whole snapshot (documented acceptance values)
+                  value:
+                    data:
+                      requests: 44133921
+                      errors: 167073
+                      errorRate: 0.3785591586118079
+                      meanDailyP95Ms: 296.39406779661016
+                      costUsd: 16616.27
+                      recordCount: 238
+                      p95Count: 236
+                      validCostCount: 237
+                    meta:
+                      from: '2026-10-01'
+                      to: '2026-10-30'
+                      service: null
+                      region: null
+                      search: null
+                      excludedRecordCount: 3
+                oneServiceFiveDays:
+                  summary: GET ?service=search&from=2026-10-26&to=2026-10-30
+                  value:
+                    data:
+                      requests: 1267060
+                      errors: 37327
+                      errorRate: 2.945953624926996
+                      meanDailyP95Ms: 1186.6
+                      costUsd: 634.41
+                      recordCount: 5
+                      p95Count: 5
+                      validCostCount: 5
+                    meta:
+                      from: '2026-10-26'
+                      to: '2026-10-30'
+                      service: search
+                      region: null
+                      search: null
+                      excludedRecordCount: 0
+                quarantinedDay:
+                  summary: 'Edge case: only conflicting rows match (?service=payments-api&from=2026-10-19&to=2026-10-19)'
+                  description: >
+                    Both payments-api rows for Oct 19 conflict, so nothing is
+                    trusted. Rates are null, not 0, and meta reports the two
+                    excluded rows.
+                  value:
+                    data:
+                      requests: 0
+                      errors: 0
+                      errorRate: null
+                      meanDailyP95Ms: null
+                      costUsd: null
+                      recordCount: 0
+                      p95Count: 0
+                      validCostCount: 0
+                    meta:
+                      from: '2026-10-19'
+                      to: '2026-10-19'
+                      service: payments-api
+                      region: null
+                      search: null
+                      excludedRecordCount: 2
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/usage/trends:
+    get:
+      tags: [Usage]
+      operationId: getTrends
+      summary: Daily totals for the selection (the trend chart)
+      description: One entry per date that has trusted rows, ordered by date.
+      parameters:
+        - $ref: '#/components/parameters/service'
+        - $ref: '#/components/parameters/region'
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/search'
+      responses:
+        '200':
+          description: Date-ordered daily metrics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsResponse'
+              examples:
+                withMissingP95:
+                  summary: 'GET ?service=media-resize&from=2026-10-04&to=2026-10-06 (Oct 5 has no P95)'
+                  value:
+                    data:
+                      - date: '2026-10-04'
+                        requests: 32677
+                        errors: 321
+                        errorRate: 0.98234232028644
+                        meanDailyP95Ms: 379
+                        costUsd: 45.94
+                        recordCount: 1
+                        p95Count: 1
+                        validCostCount: 1
+                      - date: '2026-10-05'
+                        requests: 56975
+                        errors: 584
+                        errorRate: 1.025010969723563
+                        meanDailyP95Ms: null
+                        costUsd: 76.88
+                        recordCount: 1
+                        p95Count: 0
+                        validCostCount: 1
+                      - date: '2026-10-06'
+                        requests: 51912
+                        errors: 321
+                        errorRate: 0.6183541377716135
+                        meanDailyP95Ms: 436
+                        costUsd: 74.96
+                        recordCount: 1
+                        p95Count: 1
+                        validCostCount: 1
+                    meta:
+                      from: '2026-10-04'
+                      to: '2026-10-06'
+                      service: media-resize
+                      region: null
+                      search: null
+                      excludedRecordCount: 0
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/services:
+    get:
+      tags: [Services]
+      operationId: listServices
+      summary: One aggregate per service, sortable (the services table)
+      description: |
+        Sorts by `sortBy` and `sortOrder`. The default is `requests`, descending,
+        except `serviceId`, which defaults to ascending. A missing value (`null`)
+        always sorts last, and ties use ascending service ID.
+      parameters:
+        - $ref: '#/components/parameters/service'
+        - $ref: '#/components/parameters/region'
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/search'
+        - $ref: '#/components/parameters/sortBy'
+        - $ref: '#/components/parameters/sortOrder'
+      responses:
+        '200':
+          description: Services matching the selection, sorted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicesResponse'
+              examples:
+                searchAndSort:
+                  summary: GET ?sortBy=errorRate&sortOrder=desc&search=api
+                  value:
+                    data:
+                      - serviceId: payments-api
+                        requests: 2355540
+                        errors: 9646
+                        errorRate: 0.40950270426314134
+                        meanDailyP95Ms: 179.9655172413793
+                        costUsd: 2330.96
+                        recordCount: 29
+                        p95Count: 29
+                        validCostCount: 29
+                      - serviceId: auth-api
+                        requests: 4753407
+                        errors: 9808
+                        errorRate: 0.20633621316247486
+                        meanDailyP95Ms: 97.24137931034483
+                        costUsd: 1083.92
+                        recordCount: 30
+                        p95Count: 29
+                        validCostCount: 30
+                    meta:
+                      from: '2026-10-01'
+                      to: '2026-10-30'
+                      service: null
+                      region: null
+                      search: api
+                      excludedRecordCount: 3
+                noMatch:
+                  summary: 'Edge case: search matches nothing (?search=nothing)'
+                  description: An empty list is a 200, not an error.
+                  value:
+                    data: []
+                    meta:
+                      from: '2026-10-01'
+                      to: '2026-10-30'
+                      service: null
+                      region: null
+                      search: nothing
+                      excludedRecordCount: 0
+        '400':
+          description: Invalid query, e.g. an unsupported sort key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                invalidSort:
+                  summary: GET ?sortBy=cpu&sortOrder=up (every problem is listed)
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: The usage query is invalid.
+                      details:
+                        - path: sortBy
+                          message: 'Invalid option: expected one of "serviceId"|"requests"|"errors"|"errorRate"|"meanDailyP95Ms"|"costUsd"'
+                        - path: sortOrder
+                          message: 'Invalid option: expected one of "asc"|"desc"'
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/services/trends:
+    get:
+      tags: [Services]
+      operationId: listServiceTrends
+      summary: Daily series for every service in one request (table sparklines)
+      description: |
+        One date-ordered daily series per service, ordered by service ID. Each
+        series equals `GET /usage/trends?service=<id>` for the same selection.
+      parameters:
+        - $ref: '#/components/parameters/service'
+        - $ref: '#/components/parameters/region'
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/search'
+      responses:
+        '200':
+          description: Per-service daily series.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceTrendsResponse'
+              examples:
+                oneService:
+                  summary: GET ?search=ledger&from=2026-10-29&to=2026-10-30
+                  value:
+                    data:
+                      - serviceId: ledger
+                        days:
+                          - date: '2026-10-29'
+                            requests: 66091
+                            errors: 167
+                            errorRate: 0.2526819082779803
+                            meanDailyP95Ms: 148
+                            costUsd: 59.96
+                            recordCount: 1
+                            p95Count: 1
+                            validCostCount: 1
+                          - date: '2026-10-30'
+                            requests: 64199
+                            errors: 116
+                            errorRate: 0.1806881727129706
+                            meanDailyP95Ms: 170
+                            costUsd: 58.98
+                            recordCount: 1
+                            p95Count: 1
+                            validCostCount: 1
+                    meta:
+                      from: '2026-10-29'
+                      to: '2026-10-30'
+                      service: null
+                      region: null
+                      search: ledger
+                      excludedRecordCount: 0
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/insights:
+    get:
+      tags: [Insights]
+      operationId: listInsights
+      summary: Services getting worse, with evidence
+      description: |
+        For each service, compares the **last 5 days** of the selected range
+        with the **5 days before**, for two metrics:
+
+        | Metric | `change` unit | Warning from | Critical from | Also requires |
+        | --- | --- | --- | --- | --- |
+        | `errorRate` | percentage points | +0.5 | +1.0 | 5 trusted days per window and at least 1,000 requests per window |
+        | `meanDailyP95Ms` | relative percent | +25% | +50% | a P95 on every day of both windows and a non-zero baseline |
+
+        An entry is returned only when a rule fires (`warning` or `critical`),
+        or when a metric **cannot be judged** (`insufficient_data`, with a
+        `reason`). A service with no entry is stable. Results are sorted
+        critical → warning → insufficient_data, then by service ID. Thresholds
+        are configured in `apps/api/src/config/insights.ts`.
+      parameters:
+        - $ref: '#/components/parameters/service'
+        - $ref: '#/components/parameters/region'
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/search'
+      responses:
+        '200':
+          description: Insights for the selection (possibly empty).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsightsResponse'
+              examples:
+                criticalAlerts:
+                  summary: Whole snapshot. search is getting worse on both metrics.
+                  value:
+                    data:
+                      - serviceId: search
+                        metric: errorRate
+                        currentWindow: { from: '2026-10-26', to: '2026-10-30' }
+                        baselineWindow: { from: '2026-10-21', to: '2026-10-25' }
+                        current: 2.945953624926996
+                        baseline: 1.2815930462027507
+                        change: 1.6643605787242455
+                        status: critical
+                        threshold: { warning: 0.5, critical: 1 }
+                        reason: null
+                      - serviceId: search
+                        metric: meanDailyP95Ms
+                        currentWindow: { from: '2026-10-26', to: '2026-10-30' }
+                        baselineWindow: { from: '2026-10-21', to: '2026-10-25' }
+                        current: 1186.6
+                        baseline: 566
+                        change: 109.64664310954062
+                        status: critical
+                        threshold: { warning: 25, critical: 50 }
+                        reason: null
+                    meta:
+                      from: '2026-10-01'
+                      to: '2026-10-30'
+                      service: null
+                      region: null
+                      search: null
+                      excludedRecordCount: 3
+                rangeTooShort:
+                  summary: 'Edge case: 6-day range (?service=search&from=2026-10-25)'
+                  description: >
+                    The windows need 10 days, so neither metric can be judged.
+                    `change` is null and `reason` explains why.
+                  value:
+                    data:
+                      - serviceId: search
+                        metric: errorRate
+                        currentWindow: { from: '2026-10-26', to: '2026-10-30' }
+                        baselineWindow: { from: '2026-10-21', to: '2026-10-25' }
+                        current: 2.945953624926996
+                        baseline: 1.9034114721578053
+                        change: null
+                        status: insufficient_data
+                        threshold: { warning: 0.5, critical: 1 }
+                        reason: range_too_short
+                      - serviceId: search
+                        metric: meanDailyP95Ms
+                        currentWindow: { from: '2026-10-26', to: '2026-10-30' }
+                        baselineWindow: { from: '2026-10-21', to: '2026-10-25' }
+                        current: 1186.6
+                        baseline: 713
+                        change: null
+                        status: insufficient_data
+                        threshold: { warning: 25, critical: 50 }
+                        reason: range_too_short
+                    meta:
+                      from: '2026-10-25'
+                      to: '2026-10-30'
+                      service: search
+                      region: null
+                      search: null
+                      excludedRecordCount: 0
+                missingP95:
+                  summary: 'Edge case: a missing P95 day (?service=auth-api&from=2026-10-06&to=2026-10-15)'
+                  description: >
+                    auth-api has no P95 on Oct 15, so latency cannot be judged.
+                    The error rate was checked and did not rise, so it has no entry.
+                  value:
+                    data:
+                      - serviceId: auth-api
+                        metric: meanDailyP95Ms
+                        currentWindow: { from: '2026-10-11', to: '2026-10-15' }
+                        baselineWindow: { from: '2026-10-06', to: '2026-10-10' }
+                        current: 93.25
+                        baseline: 103.8
+                        change: null
+                        status: insufficient_data
+                        threshold: { warning: 25, critical: 50 }
+                        reason: missing_p95
+                    meta:
+                      from: '2026-10-06'
+                      to: '2026-10-15'
+                      service: auth-api
+                      region: null
+                      search: null
+                      excludedRecordCount: 0
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/quality:
+    get:
+      tags: [Quality]
+      operationId: getQuality
+      summary: Source coverage and data-quality counts
+      description: |
+        Counts cover the **whole source file** and ignore the filters. `meta`
+        still reports the excluded rows for the selection. Every page loads
+        this for the snapshot date bounds. The audit rows themselves are at
+        `GET /quality/records`.
+      parameters:
+        - $ref: '#/components/parameters/service'
+        - $ref: '#/components/parameters/region'
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/search'
+      responses:
+        '200':
+          description: Source-wide quality summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualityResponse'
+              example:
+                data:
+                  rawRecordCount: 241
+                  exactDuplicateCount: 1
+                  conflictGroupCount: 1
+                  excludedRecordCount: 3
+                  missingP95Count: 2
+                  invalidCostCount: 1
+                  from: '2026-10-01'
+                  to: '2026-10-30'
+                  dateCount: 30
+                  loadedAt: '2026-12-04T23:06:32.349Z'
+                  sha256: b819e48538d09905f4a7a8b7c9cafab2da390ae0dc642480c698ec87220412c3
+                meta:
+                  from: '2026-10-01'
+                  to: '2026-10-30'
+                  service: null
+                  region: null
+                  search: null
+                  excludedRecordCount: 3
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/quality/records:
+    get:
+      tags: [Quality]
+      operationId: getQualityRecords
+      summary: The raw rows behind the duplicate and conflict counts
+      description: |
+        Rows are shown exactly as in the source file, with snake_case fields and
+        the original service spelling, so a reviewer can see what was excluded
+        and why.
+      parameters:
+        - $ref: '#/components/parameters/service'
+        - $ref: '#/components/parameters/region'
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/search'
+      responses:
+        '200':
+          description: Audit rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualityRecordsResponse'
+              example:
+                data:
+                  duplicates:
+                    - date: '2026-10-12'
+                      service: payments-api
+                      region: ap-south-1
+                      requests: 92895
+                      errors: 280
+                      p95_ms: 167
+                      cost_usd: 92.04
+                  conflicts:
+                    - date: '2026-10-19'
+                      serviceId: payments-api
+                      records:
+                        - date: '2026-10-19'
+                          service: payments-api
+                          region: ap-south-1
+                          requests: 95398
+                          errors: 445
+                          p95_ms: 183
+                          cost_usd: 96.98
+                        - date: '2026-10-19'
+                          service: Payments-API
+                          region: ap-south-1
+                          requests: 588035
+                          errors: 737
+                          p95_ms: 46
+                          cost_usd: 147.03
+                meta:
+                  from: '2026-10-01'
+                  to: '2026-10-30'
+                  service: null
+                  region: null
+                  search: null
+                  excludedRecordCount: 3
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/{unknownPath}:
+    get:
+      tags: [Health]
+      operationId: unknownRoute
+      summary: Any unknown API route
+      parameters:
+        - name: unknownPath
+          in: path
+          required: true
+          schema: { type: string }
+          example: nope
+      responses:
+        '404':
+          description: No such API route.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: API route not found.
+                  details: []
+
+components:
+  parameters:
+    service:
+      name: service
+      in: query
+      description: Exact canonical service ID.
+      schema: { $ref: '#/components/schemas/ServiceId' }
+      example: search
+    region:
+      name: region
+      in: query
+      description: Exact region ID.
+      schema: { $ref: '#/components/schemas/Region' }
+      example: eu-west-1
+    from:
+      name: from
+      in: query
+      description: Inclusive start date. Defaults to the first snapshot date.
+      schema: { type: string, format: date }
+      example: '2026-10-01'
+    to:
+      name: to
+      in: query
+      description: Inclusive end date, on or after `from`. Defaults to the last snapshot date.
+      schema: { type: string, format: date }
+      example: '2026-10-30'
+    search:
+      name: search
+      in: query
+      description: >
+        Case-insensitive substring match on service ID **or** region. Trimmed,
+        and at most 100 characters.
+      schema: { type: string, maxLength: 100 }
+      example: pay
+    sortBy:
+      name: sortBy
+      in: query
+      description: Service metric to sort by (`GET /services` only).
+      schema:
+        type: string
+        enum: [serviceId, requests, errors, errorRate, meanDailyP95Ms, costUsd]
+        default: requests
+    sortOrder:
+      name: sortOrder
+      in: query
+      description: Sort direction. Defaults to `desc`, or `asc` for `serviceId`.
+      schema: { type: string, enum: [asc, desc] }
+
+  responses:
+    ValidationError:
+      description: >
+        The query is invalid. Every problem is listed in `details`. Unknown and
+        repeated parameters are rejected too.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          examples:
+            impossibleDate:
+              summary: GET ?from=2026-02-30
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: The usage query is invalid.
+                  details: [{ path: from, message: Invalid ISO date }]
+            invertedRange:
+              summary: GET ?from=2026-10-20&to=2026-10-01
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: The usage query is invalid.
+                  details:
+                    - path: to
+                      message: End date must be on or after start date.
+            unknownService:
+              summary: GET ?service=billing
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: The usage query is invalid.
+                  details:
+                    - path: service
+                      message: 'Invalid option: expected one of "auth-api"|"payments-api"|"search"|"notifications"|"reports"|"media-resize"|"web-gateway"|"ledger"'
+            repeatedParameter:
+              summary: GET ?search=a&search=b
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: The usage query is invalid.
+                  details:
+                    - path: search
+                      message: 'Invalid input: expected string, received array'
+            unknownParameter:
+              summary: GET ?page=2
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: The usage query is invalid.
+                  details: [{ path: '', message: 'Unrecognized key: "page"' }]
+    InternalError:
+      description: >
+        Unexpected server error. Details are logged on the server and never
+        returned to the client.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: An unexpected error occurred.
+              details: []
+
+  schemas:
+    ServiceId:
+      type: string
+      enum:
+        [
+          auth-api,
+          payments-api,
+          search,
+          notifications,
+          reports,
+          media-resize,
+          web-gateway,
+          ledger,
+        ]
+    Region:
+      type: string
+      enum: [ap-south-1, ap-southeast-1, eu-west-1, us-east-1]
+
+    UsageMetrics:
+      type: object
+      required:
+        [
+          requests,
+          errors,
+          errorRate,
+          meanDailyP95Ms,
+          costUsd,
+          recordCount,
+          p95Count,
+          validCostCount,
+        ]
+      properties:
+        requests:
+          { type: integer, minimum: 0, description: Sum of trusted requests. }
+        errors:
+          { type: integer, minimum: 0, description: Sum of trusted errors. }
+        errorRate:
+          type: [number, 'null']
+          description: Weighted error rate in percent. Null when there are no requests.
+        meanDailyP95Ms:
+          type: [number, 'null']
+          description: >
+            Mean of the available daily P95 values, in milliseconds. This is
+            not a combined P95. Null when no row has a P95.
+        costUsd:
+          type: [number, 'null']
+          description: Sum of valid (non-negative) costs in USD. Null when none are valid.
+        recordCount:
+          { type: integer, minimum: 0, description: Trusted rows used. }
+        p95Count: { type: integer, minimum: 0, description: Rows with a P95. }
+        validCostCount:
+          { type: integer, minimum: 0, description: Rows with a valid cost. }
+    DailyUsage:
+      allOf:
+        - $ref: '#/components/schemas/UsageMetrics'
+        - type: object
+          required: [date]
+          properties:
+            date: { type: string, format: date }
+    ServiceUsage:
+      allOf:
+        - $ref: '#/components/schemas/UsageMetrics'
+        - type: object
+          required: [serviceId]
+          properties:
+            serviceId: { $ref: '#/components/schemas/ServiceId' }
+    ServiceTrend:
+      type: object
+      required: [serviceId, days]
+      properties:
+        serviceId: { $ref: '#/components/schemas/ServiceId' }
+        days:
+          type: array
+          items: { $ref: '#/components/schemas/DailyUsage' }
+
+    DateWindow:
+      type: object
+      required: [from, to]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+    UsageInsight:
+      type: object
+      required:
+        [
+          serviceId,
+          metric,
+          currentWindow,
+          baselineWindow,
+          current,
+          baseline,
+          change,
+          status,
+          threshold,
+          reason,
+        ]
+      properties:
+        serviceId: { $ref: '#/components/schemas/ServiceId' }
+        metric: { type: string, enum: [errorRate, meanDailyP95Ms] }
+        currentWindow: { $ref: '#/components/schemas/DateWindow' }
+        baselineWindow: { $ref: '#/components/schemas/DateWindow' }
+        current: { type: [number, 'null'] }
+        baseline: { type: [number, 'null'] }
+        change:
+          type: [number, 'null']
+          description: >
+            Increase from baseline to current. Percentage points for
+            `errorRate`, relative percent for `meanDailyP95Ms`. Null when the
+            metric cannot be judged.
+        status: { type: string, enum: [critical, warning, insufficient_data] }
+        threshold:
+          type: object
+          required: [warning, critical]
+          description: Increases that raise each status, in the same unit as `change`.
+          properties:
+            warning: { type: number }
+            critical: { type: number }
+        reason:
+          type: [string, 'null']
+          enum:
+            [
+              range_too_short,
+              missing_days,
+              low_volume,
+              missing_p95,
+              zero_baseline,
+              null,
+            ]
+          description: |
+            Set only when `status` is `insufficient_data`:
+            - `range_too_short`: the range is shorter than two 5-day windows.
+            - `missing_days`: a trusted day is missing from a window.
+            - `low_volume`: fewer than 1,000 requests in a window (error rate only).
+            - `missing_p95`: a daily P95 is missing from a window (latency only).
+            - `zero_baseline`: the baseline P95 is 0, so a percentage change is undefined.
+
+    QualitySummary:
+      type: object
+      required:
+        [
+          rawRecordCount,
+          exactDuplicateCount,
+          conflictGroupCount,
+          excludedRecordCount,
+          missingP95Count,
+          invalidCostCount,
+          from,
+          to,
+          dateCount,
+          loadedAt,
+          sha256,
+        ]
+      properties:
+        rawRecordCount: { type: integer, description: Rows in the source file. }
+        exactDuplicateCount:
+          { type: integer, description: Extra copies of identical rows. }
+        conflictGroupCount:
+          {
+            type: integer,
+            description: Date and service pairs with disagreeing rows.,
+          }
+        excludedRecordCount:
+          { type: integer, description: Rows left out of every metric. }
+        missingP95Count: { type: integer }
+        invalidCostCount:
+          { type: integer, description: Rows with a negative cost. }
+        from: { type: [string, 'null'], format: date }
+        to: { type: [string, 'null'], format: date }
+        dateCount: { type: integer }
+        loadedAt:
+          type: string
+          format: date-time
+          description: When the server read the file, not when the data was measured.
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+    AuditRow:
+      type: object
+      description: A source row exactly as written in the file.
+      required: [date, service, region, requests, errors, p95_ms, cost_usd]
+      properties:
+        date: { type: string, format: date }
+        service:
+          { type: string, description: Original spelling, e.g. `Payments-API`. }
+        region: { $ref: '#/components/schemas/Region' }
+        requests: { type: integer }
+        errors: { type: integer }
+        p95_ms: { type: [number, 'null'] }
+        cost_usd: { type: number, description: May be negative in the source. }
+    ConflictGroup:
+      type: object
+      required: [date, serviceId, records]
+      properties:
+        date: { type: string, format: date }
+        serviceId: { $ref: '#/components/schemas/ServiceId' }
+        records:
+          type: array
+          items: { $ref: '#/components/schemas/AuditRow' }
+    QualityRecords:
+      type: object
+      required: [duplicates, conflicts]
+      properties:
+        duplicates:
+          type: array
+          items: { $ref: '#/components/schemas/AuditRow' }
+        conflicts:
+          type: array
+          items: { $ref: '#/components/schemas/ConflictGroup' }
+
+    Meta:
+      type: object
+      description: The resolved selection the data was computed for.
+      required: [from, to, service, region, search, excludedRecordCount]
+      properties:
+        from: { type: [string, 'null'], format: date }
+        to: { type: [string, 'null'], format: date }
+        service: { type: [string, 'null'] }
+        region: { type: [string, 'null'] }
+        search:
+          { type: [string, 'null'], description: Lower-cased search, or null. }
+        excludedRecordCount:
+          type: integer
+          description: Quarantined or duplicate rows that matched the selection.
+
+    SummaryResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/UsageMetrics' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    TrendsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          { type: array, items: { $ref: '#/components/schemas/DailyUsage' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ServicesResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          { type: array, items: { $ref: '#/components/schemas/ServiceUsage' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ServiceTrendsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          { type: array, items: { $ref: '#/components/schemas/ServiceTrend' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    InsightsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          { type: array, items: { $ref: '#/components/schemas/UsageInsight' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    QualityResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/QualitySummary' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    QualityRecordsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/QualityRecords' }
+        meta: { $ref: '#/components/schemas/Meta' }
+
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, NOT_FOUND, INTERNAL_ERROR]
+            message: { type: string }
+            details:
+              type: array
+              description: One entry per invalid field. Empty for non-validation errors.
+              items:
+                type: object
+                required: [path, message]
+                properties:
+                  path:
+                    type: string
+                    description: Query field, or empty for the whole query (unknown keys).
+                  message: { type: string }
