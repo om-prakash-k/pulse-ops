@@ -3,6 +3,8 @@ dist/
 coverage/
 .husky/_/
 pnpm-lock.yaml
+# Original source bytes are used to verify the dataset checksum.
+service-usage.json
 # Preserve the supplied planning documents and reference assets.
 docs/plan/
 docs/design/ui/

@@ -126,8 +126,9 @@ pulseops/
 ├── data/
 │   └── service-usage.json
 ├── docs/
-│   ├── architecture.md
-│   └── data-quality.md
+│   ├── plan/
+│   ├── design/ui/
+│   └── engineering/data/data-quality.md
 ├── .github/workflows/
 ├── .husky/
 ├── .env.example

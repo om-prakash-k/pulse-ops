@@ -62,6 +62,7 @@ Do not execute multiple sprints in one request unless the user explicitly asks.
 - Avoid re-explaining already approved decisions.
 - Keep implementation plans short and task-oriented.
 - Do not create redundant documentation.
+- Group new engineering documents by subject under `docs/engineering/`, such as `data/` for dataset findings. Create a subject folder when its first document is needed. Keep private work-in-progress notes in the ignored `tmp/progress.md`.
 - Do not generate broad speculative abstractions.
 - Prefer a small number of cohesive files over excessive micro-files.
 - Do not perform full test-suite implementation until Sprint 6; earlier work still needs basic quality checks.

@@ -17,7 +17,7 @@ Tasks:
 1. Fetch/copy source JSON to `data/service-usage.json`.
 2. Preserve source unchanged; record retrieval timestamp and SHA-256 checksum.
 3. Inspect field types, date coverage, service IDs and regions.
-4. Produce `docs/data-quality.md` with observed anomalies and the chosen conflict policy.
+4. Produce the [data quality report](../engineering/data/data-quality.md) with observed anomalies and the chosen conflict policy.
 5. Confirm KPI formulas, search fields, filter semantics and insight thresholds.
 6. Define API DTOs and shared contracts at a conceptual level.
 7. Record unresolved decisions; do not silently guess.
