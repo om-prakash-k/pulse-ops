@@ -10,6 +10,7 @@ const WEB_DIST = 'apps/web/dist';
 const required = [
   // API: the Vercel function imports app.js; `pnpm start` runs server.js.
   'apps/api/dist/app.js',
+  'apps/api/dist/vercel.js',
   'apps/api/dist/server.js',
   // Web app shell, PWA and icons.
   `${WEB_DIST}/index.html`,
