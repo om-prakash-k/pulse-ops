@@ -3,6 +3,7 @@ export const CONSTANT = {
   PRODUCT_DESCRIPTOR: 'Service Intelligence',
   DASHBOARD_NAME: 'Service Intelligence Dashboard',
   OVERVIEW: 'Overview',
+  SERVICES: 'Services',
   DATA_SOURCE: 'Data source',
   WORKSPACE: 'Workspace',
   SKIP_TO_CONTENT: 'Skip to content',

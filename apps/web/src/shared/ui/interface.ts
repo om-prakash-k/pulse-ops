@@ -9,12 +9,17 @@ export interface HintProps {
   label: string;
 }
 
+export interface InfoHintProps {
+  label: string;
+  description: string;
+}
+
 export interface SheetProps {
   trigger: ReactNode;
   title: string;
   description: string;
   children: ReactNode;
-  variant?: 'detail' | 'navigation';
+  variant?: 'detail' | 'navigation' | 'filters';
 }
 
 export interface EmptyStateProps {

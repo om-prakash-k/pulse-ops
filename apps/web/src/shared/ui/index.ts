@@ -4,6 +4,7 @@ export { Select } from './Select';
 export { Card } from './Card';
 export { Badge } from './Badge';
 export { Hint } from './Hint';
+export { InfoHint } from './InfoHint';
 export { Sheet } from './Sheet';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';

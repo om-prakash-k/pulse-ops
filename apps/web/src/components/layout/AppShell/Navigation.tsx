@@ -1,5 +1,5 @@
 import { APP_SECTION } from '../../../shared/constants/routes';
-import { Database, LayoutDashboard } from 'lucide-react';
+import { Database, LayoutDashboard, Server } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Hint } from '../../../shared/ui';
 import { CONSTANT } from './constant';
@@ -9,6 +9,11 @@ const navigationItems = [
     label: CONSTANT.OVERVIEW,
     href: `#${APP_SECTION.OVERVIEW}`,
     icon: LayoutDashboard,
+  },
+  {
+    label: CONSTANT.SERVICES,
+    href: `#${APP_SECTION.SERVICES}`,
+    icon: Server,
   },
   {
     label: CONSTANT.DATA_SOURCE,
