@@ -4,7 +4,7 @@ PulseOps is a Service Intelligence Dashboard for operations leads reviewing traf
 
 ## Run locally
 
-Install Node.js 24 LTS and pnpm 11.25.0, then run these commands from the repository root.
+Install Node.js 26 LTS and pnpm 11.25.0, then run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
