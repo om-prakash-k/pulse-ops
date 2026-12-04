@@ -29,6 +29,14 @@ export interface ServiceUsage extends UsageMetrics {
   serviceId: string;
 }
 
+/** Why a metric could not be evaluated, so the UI can explain it. */
+export type InsufficientReason =
+  | 'range_too_short'
+  | 'missing_days'
+  | 'low_volume'
+  | 'missing_p95'
+  | 'zero_baseline';
+
 export interface UsageInsight {
   serviceId: string;
   metric: 'errorRate' | 'meanDailyP95Ms';
@@ -36,8 +44,12 @@ export interface UsageInsight {
   baselineWindow: { from: string; to: string };
   current: number | null;
   baseline: number | null;
+  /** Percentage points for error rate; relative percent for mean daily P95. */
   change: number | null;
   status: 'critical' | 'warning' | 'insufficient_data';
+  /** Increase that raises a warning and a critical alert, in the same unit as `change`. */
+  threshold: { warning: number; critical: number };
+  reason: InsufficientReason | null;
 }
 
 /** Daily metrics for one service, used for per-service sparklines. */

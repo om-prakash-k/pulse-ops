@@ -11,4 +11,5 @@ export const CONSTANT = {
   EMPTY: 'This service has no records for these filters.',
   RANGE_SEPARATOR: ' – ',
   SNAPSHOT: 'Historical snapshot',
+  HEALTH: 'Recent change',
 } as const;

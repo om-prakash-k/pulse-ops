@@ -7,10 +7,10 @@ import {
 import { formatMetric } from '../../../lib/format';
 import type { ServiceSortKey } from '../../../models/usageModel';
 import { METRIC, METRIC_COPY } from '../../../shared/constants/metrics';
-import { ServiceDetail } from '../ServiceDetail';
+import { ServiceDetail } from '../../../components/services/ServiceDetail';
 import { CONSTANT } from './constant';
 import type { ServiceListProps } from './interface';
-import { Meter, ServiceName } from './parts';
+import { Meter, ServiceName, ServiceStatusCell } from './parts';
 
 const sortBy = (key: ServiceSortKey, current: ServiceListProps['sort']) =>
   updateFilters(
@@ -26,6 +26,7 @@ export const ServiceTable = ({
   filters,
   sort,
   series,
+  statuses,
   scale,
 }: ServiceListProps) => {
   const header = (key: ServiceSortKey, label: string, className = '') => {
@@ -62,6 +63,9 @@ export const ServiceTable = ({
         <thead>
           <tr>
             {header('serviceId', CONSTANT.SERVICE)}
+            <th scope="col" className="col-status">
+              {CONSTANT.STATUS}
+            </th>
             <th scope="col" className="col-secondary col-trend">
               {CONSTANT.TREND}
             </th>
@@ -97,6 +101,9 @@ export const ServiceTable = ({
                     }
                   />
                 </th>
+                <td className="col-status">
+                  <ServiceStatusCell status={statuses.get(serviceId)} />
+                </td>
                 <td className="col-secondary col-trend">
                   <span className="table-sparkline">
                     <Sparkline

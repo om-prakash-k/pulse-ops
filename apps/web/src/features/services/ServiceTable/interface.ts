@@ -1,3 +1,4 @@
+import type { ServiceStatus } from '../../../models/insightModel';
 import type {
   ServiceSort,
   ServiceUsageModel,
@@ -16,6 +17,8 @@ export interface ServiceListProps {
   sort: ServiceSort;
   /** Daily request counts per service ID, oldest first. */
   series: ReadonlyMap<string, (number | null)[]>;
+  /** Insight status per service; missing while insights load. */
+  statuses: ReadonlyMap<string, ServiceStatus>;
   scale: ServiceScale;
 }
 
@@ -23,6 +26,10 @@ export interface MeterProps {
   value: number | null;
   max: number;
   tone: 'requests' | 'error-rate';
+}
+
+export interface ServiceStatusCellProps {
+  status: ServiceStatus | undefined;
 }
 
 export interface ServiceNameProps {

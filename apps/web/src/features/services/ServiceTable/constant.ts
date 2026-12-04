@@ -1,6 +1,7 @@
 export const CONSTANT = {
   HEADING: 'All services',
   SERVICE: 'Service',
+  STATUS: 'Status',
   TREND: 'Daily requests',
   SERVICES: 'services',
   SERVICE_SINGULAR: 'service',

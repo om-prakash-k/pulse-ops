@@ -17,10 +17,15 @@ The instructions are deliberately **AI-agent agnostic**. They can be used with C
 - Sprint-by-sprint implementation with reviewable commits.
 - Comprehensive test suite in the final testing sprint; earlier sprints still run lint, typecheck and build checks.
 
+## Source requirements
+
+The original assignment brief lives in [`docs/requirement/assignment-brief.md`](../requirement/assignment-brief.md), with a traceability table mapping each requirement to its sprint. Read it first. Everything in this folder elaborates that brief. When a plan document goes beyond the brief, treat the extra scope as optional.
+
 ## Document map
 
 | File | Purpose |
 |---|---|
+| `../requirement/assignment-brief.md` | Original brief (source of truth for scope) and requirement traceability |
 | `00-project-overview.md` | Product scope, user needs, functional and non-functional requirements |
 | `01-architecture-and-stack.md` | Architecture, technology choices, project structure and engineering rules |
 | `02-design-system-responsive-ui.md` | Exact visual tokens, layout, responsive behaviour, interactions and accessibility |
@@ -31,7 +36,7 @@ The instructions are deliberately **AI-agent agnostic**. They can be used with C
 
 ## How to use this pack
 
-1. Give the agent `00-project-overview.md`, `01-architecture-and-stack.md`, `02-design-system-responsive-ui.md`, `03-data-model-api-contracts.md` and `05-ai-agent-operating-guide.md` for initial planning.
+1. Give the agent `../requirement/assignment-brief.md`, `00-project-overview.md`, `01-architecture-and-stack.md`, `02-design-system-responsive-ui.md`, `03-data-model-api-contracts.md` and `05-ai-agent-operating-guide.md` for initial planning.
 2. Ask it to execute **Sprint 0 only** from `04-sprint-plan.md`.
 3. Review the output and commit it before starting the next sprint.
 4. For each later sprint, provide the sprint section plus the relevant specification files. Do not ask the agent to implement all sprints at once.

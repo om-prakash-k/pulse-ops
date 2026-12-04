@@ -133,13 +133,19 @@ Commit: `feat(dashboard): implement filtered service analytics`
 **Goal:** Make the dashboard decision-oriented and complete its interaction details.
 
 Tasks:
-1. Implement deterministic deterioration insights.
+1. Implement deterministic deterioration insights. This answers the brief's "something the page points out on its own".
 2. Show metric, baseline, comparison window and severity.
 3. Link insight to the relevant service detail.
 4. Implement data-quality summary.
-5. Add CSV export only if it can be completed reliably and adds value.
+5. CSV export: dropped. The [assignment brief](../requirement/assignment-brief.md) does not ask for it.
 6. Polish chart tooltips, responsive layouts and interaction states.
 7. Verify reduced-motion behaviour and performance.
+
+Placement:
+- Dashboard: an "Attention needed" card with the top insight, a service health panel, and a compact data-quality card.
+- `#/insights` page: severity summary (Critical, Warning, Not enough data) and evidence rows.
+- Services table: a status badge per service.
+- Services with no alert are labelled "Stable", not "Healthy".
 
 Acceptance:
 - Insights derive from data and documented thresholds.

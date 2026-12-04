@@ -7,8 +7,8 @@ import { METRIC, METRIC_COPY } from '../../shared/constants/metrics';
 import { ErrorState } from '../../shared/ui';
 import { CONSTANT } from './constant';
 import type { ServicesWidgetProps } from './interface';
-import { ServiceDetail } from './ServiceDetail';
-import { ServiceMonogram } from './ServiceMonogram';
+import { ServiceDetail } from '../../components/services/ServiceDetail';
+import { ServiceMonogram } from '../../components/services/ServiceMonogram';
 
 const LEADERS = [
   {

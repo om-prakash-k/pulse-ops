@@ -4,6 +4,8 @@ export const CONSTANT = {
   DASHBOARD_NAME: 'Service Intelligence Dashboard',
   DASHBOARD: 'Dashboard',
   SERVICES: 'Services',
+  INSIGHTS: 'Insights',
+  ALERTS: 'alerts',
   DATA_SOURCE: 'Data source',
   WORKSPACE: 'Workspace',
   SKIP_TO_CONTENT: 'Skip to content',

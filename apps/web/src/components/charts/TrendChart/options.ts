@@ -11,17 +11,71 @@ import {
   formatMetric,
   formatShortDate,
 } from '../../../lib/format';
+import type { DateWindowModel } from '../../../models/insightModel';
 import type { DailyUsageModel } from '../../../models/usageModel';
 import { METRIC, METRIC_COPY } from '../../../shared/constants/metrics';
 import { CONSTANT, type TrendMetric } from './constant';
+import type { ComparedWindows } from './interface';
+
+/** Shades the baseline and current windows an insight compared. */
+const windowMarkArea = (
+  windows: ComparedWindows,
+  categories: string[],
+  textColor: string,
+) => {
+  const bands: [
+    { name: string; xAxis: string; itemStyle: { color: string } },
+    { xAxis: string },
+  ][] = [];
+  const addBand = (
+    name: string,
+    { from, to }: DateWindowModel,
+    fill: string,
+  ) => {
+    const start = formatShortDate(from);
+    const end = formatShortDate(to);
+    // Skip a window that falls outside the plotted days.
+    if (categories.includes(start) && categories.includes(end))
+      bands.push([
+        { name, xAxis: start, itemStyle: { color: fill } },
+        { xAxis: end },
+      ]);
+  };
+  addBand(
+    CONSTANT.BASELINE_BAND,
+    windows.baseline,
+    withAlpha(readToken('--text-secondary'), 0.1),
+  );
+  addBand(
+    CONSTANT.CURRENT_BAND,
+    windows.current,
+    withAlpha(readToken('--warning'), 0.14),
+  );
+  return bands.length
+    ? {
+        silent: true,
+        label: {
+          color: textColor,
+          fontSize: 10,
+          position: 'insideTop' as const,
+        },
+        data: bands,
+      }
+    : undefined;
+};
 
 export const buildTrendOption = (
   days: DailyUsageModel[],
   metric: TrendMetric,
+  windows?: ComparedWindows,
 ): ChartOption => {
   const theme = chartTheme();
   const { label, colorToken } = METRIC[metric];
   const color = readToken(colorToken);
+  const categories = days.map(({ date }) => formatShortDate(date));
+  const markArea = windows
+    ? windowMarkArea(windows, categories, theme.axisLabel.color)
+    : undefined;
   return {
     color: [color],
     textStyle: theme.textStyle,
@@ -51,7 +105,7 @@ export const buildTrendOption = (
     xAxis: {
       type: 'category',
       boundaryGap: false,
-      data: days.map(({ date }) => formatShortDate(date)),
+      data: categories,
       axisLabel: { ...theme.axisLabel, hideOverlap: true },
       axisLine: theme.axisLine,
       axisTick: { show: false },
@@ -86,6 +140,7 @@ export const buildTrendOption = (
           shadowBlur: 12,
         },
         areaStyle: { color: fadeGradient(color, 0.32) },
+        ...(markArea && { markArea }),
       },
     ],
   };

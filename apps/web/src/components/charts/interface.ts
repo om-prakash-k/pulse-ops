@@ -1,6 +1,7 @@
 import type { BarSeriesOption, LineSeriesOption } from 'echarts/charts';
 import type {
   GridComponentOption,
+  MarkAreaComponentOption,
   TooltipComponentOption,
 } from 'echarts/components';
 import type { ComposeOption } from 'echarts/core';
@@ -10,6 +11,7 @@ export type ChartOption = ComposeOption<
   | BarSeriesOption
   | GridComponentOption
   | TooltipComponentOption
+  | MarkAreaComponentOption
 >;
 
 export interface EChartProps {
@@ -29,4 +31,6 @@ export interface SparklineProps {
   values: (number | null)[];
   /** Any CSS colour, typically a `var(--chart-*)` token. */
   color: string;
+  /** Shared upper bound for comparable sparklines; the scale then starts at 0. */
+  max?: number;
 }

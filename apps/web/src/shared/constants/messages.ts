@@ -5,4 +5,5 @@ export const SERVICE_MESSAGE = {
   TRENDS_LOAD_ERROR: 'Daily trends could not load.',
   SERVICES_LOAD_ERROR: 'Service metrics could not load.',
   SERVICE_TRENDS_LOAD_ERROR: 'Service trends could not load.',
+  INSIGHTS_LOAD_ERROR: 'Insights could not load.',
 } as const;

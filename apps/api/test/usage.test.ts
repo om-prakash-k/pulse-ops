@@ -154,9 +154,41 @@ describe('usage analytics over HTTP', () => {
       '/insights?service=search&from=2026-10-29',
     );
     expect(short).toMatchObject([
-      { status: 'insufficient_data' },
-      { status: 'insufficient_data' },
+      { status: 'insufficient_data', reason: 'range_too_short' },
+      { status: 'insufficient_data', reason: 'range_too_short' },
     ]);
+  });
+
+  it('explains insights with thresholds and reports the full-window deterioration', async () => {
+    const { data } = await get<UsageInsight[]>('/insights');
+    expect(data).toEqual([
+      expect.objectContaining({
+        serviceId: 'search',
+        metric: 'errorRate',
+        status: 'critical',
+        threshold: { warning: 0.5, critical: 1 },
+        reason: null,
+      }),
+      expect.objectContaining({
+        serviceId: 'search',
+        metric: 'meanDailyP95Ms',
+        status: 'critical',
+        threshold: { warning: 25, critical: 50 },
+        reason: null,
+      }),
+    ]);
+    expect(data[0]?.change).toBeCloseTo(1.664, 3);
+    expect(data[1]?.change).toBeCloseTo(109.647, 3);
+    // October 15 has no auth-api latency, so its windows cannot be compared.
+    const { data: gap } = await get<UsageInsight[]>(
+      '/insights?service=auth-api&from=2026-10-06&to=2026-10-15',
+    );
+    expect(gap).toContainEqual(
+      expect.objectContaining({
+        metric: 'meanDailyP95Ms',
+        reason: 'missing_p95',
+      }),
+    );
   });
 
   it.each([

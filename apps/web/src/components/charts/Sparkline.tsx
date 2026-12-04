@@ -5,13 +5,21 @@ const WIDTH = 120;
 const HEIGHT = 40;
 const PAD = 3;
 
-/** Decorative trend line; missing values break the line instead of reading as zero. */
-export const Sparkline = ({ values, color }: SparklineProps) => {
+/**
+ * Decorative trend line; missing values break the line instead of reading as zero.
+ * Pass `max` when sparklines sit side by side, so they share a 0-based scale and
+ * a small wobble is not drawn as large as a real spike.
+ */
+export const Sparkline = ({
+  values,
+  color,
+  max: sharedMax,
+}: SparklineProps) => {
   const id = useId();
   const measured = values.filter((value): value is number => value !== null);
   if (measured.length < 2) return null;
-  const max = Math.max(...measured);
-  const min = Math.min(...measured);
+  const max = sharedMax ?? Math.max(...measured);
+  const min = sharedMax === undefined ? Math.min(...measured) : 0;
   const span = max - min || 1;
   const step = (WIDTH - PAD * 2) / Math.max(values.length - 1, 1);
   const point = (value: number, index: number) =>

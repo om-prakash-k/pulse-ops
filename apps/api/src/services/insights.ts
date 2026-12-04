@@ -1,9 +1,30 @@
-import type { UsageInsight, UsageResponse } from '@pulseops/contracts';
+import type {
+  InsufficientReason,
+  UsageInsight,
+  UsageMetrics,
+  UsageResponse,
+} from '@pulseops/contracts';
 import { insightRules } from '../config/insights.ts';
 import type { UsageRow } from '../mappers/usage.ts';
 import { aggregate, groupBy } from './usage.ts';
 
 const millisecondsPerDay = 86_400_000;
+
+/** First failed requirement, checked in the order a user can act on it. */
+const insufficientReason = (
+  metric: UsageInsight['metric'],
+  rangeDays: number,
+  current: UsageMetrics,
+  baseline: UsageMetrics,
+): InsufficientReason => {
+  const days = insightRules.windowDays;
+  if (rangeDays < days * 2) return 'range_too_short';
+  if (current.recordCount < days || baseline.recordCount < days)
+    return 'missing_days';
+  if (metric === 'errorRate') return 'low_volume';
+  if (current.p95Count < days || baseline.p95Count < days) return 'missing_p95';
+  return 'zero_baseline';
+};
 
 export const insights = (
   rows: readonly UsageRow[],
@@ -11,6 +32,7 @@ export const insights = (
 ): UsageInsight[] => {
   if (!from || !to || rows.length === 0) return [];
   const end = Date.parse(to);
+  const rangeDays = (end - Date.parse(from)) / millisecondsPerDay + 1;
   const dayBeforeEnd = (offset: number) =>
     new Date(end - offset * millisecondsPerDay).toISOString().split('T')[0] ??
     to;
@@ -60,25 +82,36 @@ export const insights = (
         current: currentRate,
         baseline: baselineRate,
         change: rateChange,
-        threshold: insightRules.errorRateIncrease,
+        warning: insightRules.errorRateIncrease,
       },
       {
         metric: 'meanDailyP95Ms',
         current: currentLatency,
         baseline: baselineLatency,
         change: latencyChange,
-        threshold: insightRules.latencyPercentIncrease,
+        warning: insightRules.latencyPercentIncrease,
       },
     ] as const) {
-      const { threshold, change, ...measurement } = item;
-      if (change !== null && change < threshold) continue;
+      const { warning, change, ...measurement } = item;
+      if (change !== null && change < warning) continue;
+      const critical = warning * insightRules.criticalMultiplier;
       const status =
         change === null
           ? 'insufficient_data'
-          : change >= threshold * insightRules.criticalMultiplier
+          : change >= critical
             ? 'critical'
             : 'warning';
-      result.push({ ...evidence, ...measurement, change, status });
+      result.push({
+        ...evidence,
+        ...measurement,
+        change,
+        status,
+        threshold: { warning, critical },
+        reason:
+          status === 'insufficient_data'
+            ? insufficientReason(item.metric, rangeDays, current, baseline)
+            : null,
+      });
     }
   }
   const priority = { critical: 0, warning: 1, insufficient_data: 2 };

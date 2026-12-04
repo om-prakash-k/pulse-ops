@@ -16,6 +16,7 @@ Use the agent's normal repository-aware workflow. Ask for confirmation before de
 ## 2. Source of truth
 
 Read the relevant project documents before implementation:
+- `../requirement/assignment-brief.md` (the original brief and the source of truth for scope)
 - `00-project-overview.md`
 - `01-architecture-and-stack.md`
 - `02-design-system-responsive-ui.md`
@@ -25,7 +26,7 @@ Read the relevant project documents before implementation:
 
 If instructions conflict:
 1. User's latest explicit instruction.
-2. Project requirements and approved design.
+2. The assignment brief, then project requirements and approved design. Design images use placeholder metrics, so follow the data where they disagree.
 3. Data/API contracts.
 4. Sprint scope.
 5. Agent preference.

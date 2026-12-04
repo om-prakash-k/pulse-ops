@@ -2,10 +2,12 @@ import type {
   DailyUsage,
   ServiceTrend,
   ServiceUsage,
+  UsageInsight,
   UsageMetrics,
   UsageResponse,
 } from '@pulseops/contracts';
 import { z } from 'zod';
+import type { InsightModel } from '../../models/insightModel';
 import type {
   DailyUsageModel,
   ServiceSort,
@@ -98,6 +100,43 @@ export const deserializeServiceTrends = deserializeResponse(
 export const deserializeServices = deserializeResponse(
   z.array(serviceSchema),
   (services): ServiceUsageModel[] => services,
+);
+
+const windowSchema = z.object({ from: z.iso.date(), to: z.iso.date() });
+const insightSchema = z.object({
+  serviceId: z.string().min(1),
+  metric: z.enum(['errorRate', 'meanDailyP95Ms']),
+  currentWindow: windowSchema,
+  baselineWindow: windowSchema,
+  current: measurement,
+  baseline: measurement,
+  change: z.number().nullable(),
+  status: z.enum(['critical', 'warning', 'insufficient_data']),
+  threshold: z.object({ warning: z.number(), critical: z.number() }),
+  reason: z
+    .enum([
+      'range_too_short',
+      'missing_days',
+      'low_volume',
+      'missing_p95',
+      'zero_baseline',
+    ])
+    .nullable(),
+}) satisfies z.ZodType<UsageInsight>;
+
+const toWindow = ({ from, to }: { from: string; to: string }) => ({
+  from: new Date(from),
+  to: new Date(to),
+});
+
+export const deserializeInsights = deserializeResponse(
+  z.array(insightSchema),
+  (insights): InsightModel[] =>
+    insights.map(({ currentWindow, baselineWindow, ...insight }) => ({
+      ...insight,
+      currentWindow: toWindow(currentWindow),
+      baselineWindow: toWindow(baselineWindow),
+    })),
 );
 
 export const serializeUsageParams = (

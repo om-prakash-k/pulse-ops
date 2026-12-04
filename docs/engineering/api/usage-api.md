@@ -24,4 +24,16 @@ The service trends endpoint returns one date-ordered daily series per service, o
 
 The quality endpoint returns source-wide counts, the date range, the checksum and the load time. The quality records endpoint returns the audit rows behind those counts: exact duplicates, and conflict groups with their raw source rows. They are separate because every page needs the summary, but only the data source page needs the rows.
 
+Each insight carries a `threshold` with the `warning` and `critical` increases that apply to it, in the same unit as `change`. An insight with `insufficient_data` also carries a `reason`:
+
+| Reason            | Meaning                                                        |
+| ----------------- | -------------------------------------------------------------- |
+| `range_too_short` | The selected range is shorter than two 5-day windows.          |
+| `missing_days`    | A trusted daily record is missing from one window.             |
+| `low_volume`      | A window has too few requests to judge the error rate.         |
+| `missing_p95`     | A daily P95 value is missing from one window.                  |
+| `zero_baseline`   | The baseline P95 is zero, so a percentage change is undefined. |
+
+The thresholds live in `apps/api/src/config/insights.ts`. The UI shows them from the response rather than repeating them.
+
 Error rate is expressed in percent. An error-rate insight's change is in percentage points, and a mean daily P95 insight's change is in relative percent. A coverage shortfall returns `insufficient_data` for the affected metric. The quality endpoint reports source-wide counts in `data` and selection-specific excluded row counts in `meta`.

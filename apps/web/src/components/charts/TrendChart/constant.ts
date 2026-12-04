@@ -14,6 +14,9 @@ export const CONSTANT = {
   P95_COVERAGE: 'P95 coverage',
   ROWS: 'rows',
   DAILY: 'Daily',
+  BASELINE_BAND: 'Previous 5 days',
+  CURRENT_BAND: 'Last 5 days',
+  WINDOWS_NOTE: 'Shaded: the two 5-day windows the insight compares.',
   META_SEPARATOR: ' · ',
   RANGE_SEPARATOR: ' – ',
 } as const;

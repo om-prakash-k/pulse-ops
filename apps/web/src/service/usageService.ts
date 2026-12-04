@@ -7,6 +7,7 @@ import type {
 import { SERVICE_MESSAGE } from '../shared/constants/messages';
 import { API_ROUTE } from '../shared/constants/routes';
 import {
+  deserializeInsights,
   deserializeServices,
   deserializeServiceTrends,
   deserializeSummary,
@@ -74,6 +75,21 @@ export const trendsQuery = (filters: UsageFilters) =>
         filters,
         deserialize: deserializeTrends,
         message: SERVICE_MESSAGE.TRENDS_LOAD_ERROR,
+        signal,
+      }),
+  });
+
+/** Deterministic deterioration evidence, ordered critical → warning → not enough data. */
+export const insightsQuery = (filters: UsageFilters) =>
+  queryOptions({
+    ...usageQueryDefaults,
+    queryKey: ['usage', 'insights', filters] as const,
+    queryFn: ({ signal }) =>
+      getUsage({
+        route: API_ROUTE.INSIGHTS,
+        filters,
+        deserialize: deserializeInsights,
+        message: SERVICE_MESSAGE.INSIGHTS_LOAD_ERROR,
         signal,
       }),
   });

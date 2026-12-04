@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { statusByService } from '../../../lib/insights';
+import type { ServiceStatus } from '../../../models/insightModel';
 import {
+  insightsQuery,
   serviceTrendsQuery,
   servicesQuery,
 } from '../../../service/usageService';
@@ -22,9 +25,20 @@ export const ServiceTableSection = ({
   const wide = useMediaQuery('(min-width: 768px)');
   const { data, isPending, isError, error, refetch, isPlaceholderData } =
     useQuery(servicesQuery(filters, sort));
-  // Sparklines are secondary: the table renders without waiting for them.
+  // Sparklines and statuses are secondary: the table renders without waiting for them.
   const { data: trends } = useQuery(serviceTrendsQuery(filters));
+  const { data: insights } = useQuery(insightsQuery(filters));
   const services = data?.data;
+  const statuses = useMemo(
+    () =>
+      insights && services
+        ? statusByService(
+            insights.data,
+            services.map(({ serviceId }) => serviceId),
+          )
+        : new Map<string, ServiceStatus>(),
+    [insights, services],
+  );
 
   const series = useMemo(
     () =>
@@ -86,6 +100,7 @@ export const ServiceTableSection = ({
             filters={filters}
             sort={sort}
             series={series}
+            statuses={statuses}
             scale={scale}
           />
           <p className="widget-footnote">{CONSTANT.FOOTNOTE}</p>

@@ -4,10 +4,10 @@ import { formatMetric } from '../../../lib/format';
 import type { MetricKey } from '../../../models/usageModel';
 import { METRIC, METRIC_COPY } from '../../../shared/constants/metrics';
 import { Button } from '../../../shared/ui';
-import { ServiceDetail } from '../ServiceDetail';
+import { ServiceDetail } from '../../../components/services/ServiceDetail';
 import { CONSTANT } from './constant';
 import type { ServiceListProps } from './interface';
-import { Meter, ServiceName } from './parts';
+import { Meter, ServiceName, ServiceStatusCell } from './parts';
 
 const CARD_METRICS: MetricKey[] = [
   'errorRate',
@@ -21,6 +21,7 @@ export const ServiceCards = ({
   services,
   filters,
   series,
+  statuses,
   scale,
 }: ServiceListProps) => (
   <ul className="service-cards">
@@ -28,6 +29,7 @@ export const ServiceCards = ({
       <li key={service.serviceId} className="service-card">
         <div className="service-card-header">
           <ServiceName service={service} />
+          <ServiceStatusCell status={statuses.get(service.serviceId)} />
         </div>
         <div className="service-card-traffic">
           <div>

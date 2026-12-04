@@ -2,6 +2,7 @@
 export const APP_ROUTE = {
   DASHBOARD: '/dashboard',
   SERVICES: '/services',
+  INSIGHTS: '/insights',
   DATA_SOURCE: '/data-source',
 } as const;
 
@@ -14,6 +15,7 @@ export const LEGACY_ROUTE: Record<string, AppRoute> = {
   overview: APP_ROUTE.DASHBOARD,
   '/overview': APP_ROUTE.DASHBOARD,
   services: APP_ROUTE.SERVICES,
+  insights: APP_ROUTE.INSIGHTS,
   'data-source': APP_ROUTE.DATA_SOURCE,
 };
 
@@ -25,6 +27,7 @@ export const API_ROUTE = {
   TRENDS: '/usage/trends',
   SERVICES: '/services',
   SERVICE_TRENDS: '/services/trends',
+  INSIGHTS: '/insights',
   QUALITY: '/quality',
   QUALITY_RECORDS: '/quality/records',
 } as const;

@@ -9,6 +9,7 @@ export const ServiceDetail = ({
   serviceId,
   filters,
   trigger,
+  focusMetric,
 }: ServiceDetailProps) => (
   <Sheet
     title={serviceId}
@@ -16,6 +17,10 @@ export const ServiceDetail = ({
     trigger={trigger}
     icon={<ServiceMonogram serviceId={serviceId} size="lg" />}
   >
-    <ServiceDetailBody serviceId={serviceId} filters={filters} />
+    <ServiceDetailBody
+      serviceId={serviceId}
+      filters={filters}
+      {...(focusMetric && { focusMetric })}
+    />
   </Sheet>
 );

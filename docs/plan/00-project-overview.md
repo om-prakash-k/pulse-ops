@@ -8,6 +8,8 @@
 
 The assignment describes 30 days of usage data across eight services, a small API and a page that displays decision-making information. The product should prioritise clarity and action over dashboard density.
 
+The verbatim brief and a requirement-to-sprint traceability table are in [`docs/requirement/assignment-brief.md`](../requirement/assignment-brief.md). That brief is the source of truth for scope.
+
 ## 2. Primary user and job to be done
 
 **Primary user:** Operations lead / service owner.
@@ -41,7 +43,6 @@ The assignment describes 30 days of usage data across eight services, a small AP
 ### Valuable if time permits
 - Region filter.
 - Sort selector.
-- CSV export of currently filtered table data.
 - Shareable filter state through URL query parameters.
 - Service detail drawer / mobile full-screen detail view.
 - Data-quality summary.
@@ -56,25 +57,28 @@ The assignment describes 30 days of usage data across eight services, a small AP
 - Kubernetes.
 - Paid APIs, paid UI kits or commercial chart libraries.
 - Empty Reports, Settings or Help pages merely to fill navigation.
+- CSV or report export. The brief does not ask for it.
 
 ## 4. Information architecture
 
-Keep the application focused. Prefer one primary Overview workspace with sections, tabs and drawers over several empty routes.
+Keep the application focused. Every route must show real content, never an empty page. Routes use hash routing (`#/dashboard?range=7d`), and filters live in the hash query so they carry across pages.
 
 Primary navigation:
-- Overview
-- Services
-- Insights
+- Dashboard (`#/dashboard`, the default route and the page the lead opens first)
+- Services (`#/services`)
+- Insights (`#/insights`)
+- Data source (`#/data-source`)
 
-Overview content order:
-1. Page heading and data freshness/source context.
+Dashboard content order:
+1. Page heading and snapshot context.
 2. Global filter toolbar.
 3. KPI cards.
-4. Attention needed / highest-priority insight.
+4. Attention needed: the highest-priority insight.
 5. Main service performance trend.
-6. Service health / service comparison.
-7. Service overview table.
-8. Data-quality summary.
+6. Service health and service comparison.
+7. Compact data-quality summary linking to the data source page.
+
+The full service table lives on the services page. Insight evidence lives on the insights page. Audit records live on the data source page.
 
 On narrow screens, reorder or collapse supporting content without hiding filters or the highest-priority insight.
 

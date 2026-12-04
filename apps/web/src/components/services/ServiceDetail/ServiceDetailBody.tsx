@@ -16,8 +16,10 @@ import {
   formatMediumDate,
   formatMetric,
 } from '../../../lib/format';
+import { isAlert } from '../../../lib/insights';
 import type { UsageFilters } from '../../../models/usageModel';
-import { summaryQuery } from '../../../service/usageService';
+import { insightsQuery, summaryQuery } from '../../../service/usageService';
+import { ServiceInsights } from './ServiceInsights';
 import { METRIC, METRIC_COPY } from '../../../shared/constants/metrics';
 import { Badge, EmptyState, ErrorState } from '../../../shared/ui';
 import { CONSTANT } from './constant';
@@ -36,6 +38,7 @@ const TILE_COUNT = TILE_METRICS.length + 1;
 export const ServiceDetailBody = ({
   serviceId,
   filters,
+  focusMetric,
 }: ServiceDetailBodyProps) => {
   const serviceFilters = useMemo<UsageFilters>(
     () => ({ ...filters, service: serviceId }),
@@ -44,6 +47,16 @@ export const ServiceDetailBody = ({
   const { data, isPending, isError, error, refetch } = useQuery(
     summaryQuery(serviceFilters),
   );
+  // Same key as the dashboard and insights page, so this is usually a cache hit.
+  const { data: insightResult } = useQuery(insightsQuery(filters));
+  const insights = useMemo(
+    () =>
+      insightResult?.data.filter((insight) => insight.serviceId === serviceId),
+    [insightResult, serviceId],
+  );
+  const alerts = insights?.filter(isAlert) ?? [];
+  const focusAlert =
+    alerts.find(({ metric }) => metric === focusMetric) ?? alerts[0];
 
   if (isPending)
     return (
@@ -117,11 +130,23 @@ export const ServiceDetailBody = ({
           {CONSTANT.OF} {formatCount(metrics.recordCount)} {CONSTANT.ROWS}
         </Badge>
       </div>
+      {insights && (
+        <ServiceInsights serviceId={serviceId} insights={insights} />
+      )}
       <section className="detail-panel" aria-labelledby={`trend-${serviceId}`}>
         <TrendChart
+          // Remount when insight data arrives so the chart opens on the alert metric.
+          key={`${focusAlert?.metric ?? 'requests'}`}
           filters={serviceFilters}
           headingLevel="h3"
           headingId={`trend-${serviceId}`}
+          initialMetric={focusAlert?.metric ?? 'requests'}
+          {...(focusAlert && {
+            windows: {
+              baseline: focusAlert.baselineWindow,
+              current: focusAlert.currentWindow,
+            },
+          })}
         />
       </section>
     </div>

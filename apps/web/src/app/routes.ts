@@ -26,6 +26,12 @@ export const ROUTES: Record<AppRoute, RouteDefinition> = {
       default: (await import('../features/services')).ServicesPage,
     })),
   },
+  [APP_ROUTE.INSIGHTS]: {
+    title: CONSTANT.INSIGHTS,
+    Page: lazy(async () => ({
+      default: (await import('../features/insights')).InsightsPage,
+    })),
+  },
   [APP_ROUTE.DATA_SOURCE]: {
     title: CONSTANT.DATA_SOURCE,
     Page: lazy(async () => ({

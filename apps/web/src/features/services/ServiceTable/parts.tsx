@@ -1,7 +1,20 @@
 import { formatCount } from '../../../lib/format';
-import { ServiceMonogram } from '../ServiceMonogram';
+import { StatusBadge } from '../../../components/insights/StatusBadge';
+import { ServiceMonogram } from '../../../components/services/ServiceMonogram';
 import { CONSTANT } from './constant';
-import type { MeterProps, ServiceNameProps } from './interface';
+import type {
+  MeterProps,
+  ServiceNameProps,
+  ServiceStatusCellProps,
+} from './interface';
+
+/** Status badge, or a placeholder while insights are still loading. */
+export const ServiceStatusCell = ({ status }: ServiceStatusCellProps) =>
+  status ? (
+    <StatusBadge status={status} />
+  ) : (
+    <span className="skeleton skeleton--badge" aria-hidden="true" />
+  );
 
 /** Decorative bar; the exact value is always printed beside it. */
 export const Meter = ({ value, max, tone }: MeterProps) => (
