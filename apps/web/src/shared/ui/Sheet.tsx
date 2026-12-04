@@ -9,26 +9,32 @@ export const Sheet = ({
   title,
   description,
   children,
+  icon,
   variant = 'detail',
+  onCloseAutoFocus,
 }: SheetProps) => {
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="sheet-overlay" />
-        <Dialog.Content className={`sheet sheet--${variant}`}>
+        <Dialog.Content
+          className={`sheet sheet--${variant}`}
+          {...(onCloseAutoFocus && { onCloseAutoFocus })}
+        >
           <div className="sheet-header">
-            <div>
+            {icon}
+            <div className="sheet-heading">
               <Dialog.Title>{title}</Dialog.Title>
               <Dialog.Description>{description}</Dialog.Description>
             </div>
             <Dialog.Close asChild>
-              <Button aria-label={CONSTANT.CLOSE_PANEL}>
+              <Button className="sheet-close" aria-label={CONSTANT.CLOSE_PANEL}>
                 <X size={18} />
               </Button>
             </Dialog.Close>
           </div>
-          {children}
+          <div className="sheet-body">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

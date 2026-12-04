@@ -1,3 +1,4 @@
+import { Sparkline } from '../../../components/charts';
 import { formatMetric } from '../../../lib/format';
 import { METRIC, METRIC_COPY } from '../../../shared/constants/metrics';
 import { Badge, InfoHint } from '../../../shared/ui';
@@ -11,13 +12,14 @@ export const KpiCard = ({
   detail,
   icon: Icon,
   tone,
+  trend,
   partial = false,
 }: KpiCardProps) => {
   const formatted = formatMetric(metric, value);
   return (
     <article className={`kpi-card kpi-card--${tone}`}>
       <span className="kpi-icon" aria-hidden="true">
-        <Icon size={20} />
+        <Icon size={30} strokeWidth={1.75} />
       </span>
       <div className="kpi-body">
         <div className="kpi-label">
@@ -32,6 +34,9 @@ export const KpiCard = ({
         </p>
         <p className="kpi-detail">{detail}</p>
         {partial && <Badge tone="warning">{CONSTANT.PARTIAL}</Badge>}
+      </div>
+      <div className="kpi-sparkline">
+        <Sparkline values={trend} color={`var(${METRIC[metric].colorToken})`} />
       </div>
     </article>
   );

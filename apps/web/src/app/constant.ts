@@ -1,5 +1,7 @@
 export const CONSTANT = {
-  OVERVIEW: 'Overview',
-  OVERVIEW_DESCRIPTION:
-    'Compare service traffic, reliability and latency across the historical snapshot.',
+  PRODUCT_NAME: 'PulseOps',
+  DASHBOARD: 'Dashboard',
+  SERVICES: 'Services',
+  DATA_SOURCE: 'Data source',
+  TITLE_SEPARATOR: ' | ',
 } as const;

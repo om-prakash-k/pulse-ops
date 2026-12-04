@@ -7,8 +7,10 @@ curl -fsS http://localhost:3000/health
 curl -fsS http://localhost:3000/api/v1/summary
 curl -fsS "http://localhost:3000/api/v1/usage/trends?service=search&from=2026-10-21&to=2026-10-30"
 curl -fsS "http://localhost:3000/api/v1/services?sortBy=requests&sortOrder=desc"
+curl -fsS "http://localhost:3000/api/v1/services/trends?from=2026-10-01&to=2026-10-07"
 curl -fsS "http://localhost:3000/api/v1/insights?service=search"
 curl -fsS http://localhost:3000/api/v1/quality
+curl -fsS http://localhost:3000/api/v1/quality/records
 curl -isS "http://localhost:3000/api/v1/summary?from=2026-10-20&to=2026-10-01"
 ```
 
@@ -17,5 +19,9 @@ The unfiltered summary should return 44,133,921 requests and 167,073 errors acro
 Analytics responses have `data` and `meta` fields. Optional query parameters are `service`, `region`, `from`, `to`, and `search`. Dates are inclusive calendar dates in YYYY-MM-DD format and default to the source bounds when omitted. Search matches substrings in service IDs and regions without regard to case. Repeated or unknown parameters return HTTP 400.
 
 The service list accepts `sortBy` values `serviceId`, `requests`, `errors`, `errorRate`, `meanDailyP95Ms`, and `costUsd`, plus `sortOrder=asc|desc`. The default is descending requests. Undefined measurements sort last and ties use ascending service ID.
+
+The service trends endpoint returns one date-ordered daily series per service, ordered by service ID. It accepts the same filters, and each series equals the daily trend for that service. It lets the services page draw every sparkline with one request.
+
+The quality endpoint returns source-wide counts, the date range, the checksum and the load time. The quality records endpoint returns the audit rows behind those counts: exact duplicates, and conflict groups with their raw source rows. They are separate because every page needs the summary, but only the data source page needs the rows.
 
 Error rate is expressed in percent. An error-rate insight's change is in percentage points, and a mean daily P95 insight's change is in relative percent. A coverage shortfall returns `insufficient_data` for the affected metric. The quality endpoint reports source-wide counts in `data` and selection-specific excluded row counts in `meta`.

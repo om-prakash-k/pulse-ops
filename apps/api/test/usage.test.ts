@@ -1,7 +1,9 @@
 import type {
   DailyUsage,
+  QualityRecords,
+  QualitySummary,
+  ServiceTrend,
   ServiceUsage,
-  SourceQuality,
   UsageInsight,
   UsageMetrics,
   UsageResponse,
@@ -47,7 +49,7 @@ describe('usage analytics over HTTP', () => {
     expect(data.errorRate).toBeCloseTo(0.378559, 6);
     expect(data.meanDailyP95Ms).toBeCloseTo(296.394, 3);
     expect(meta.excludedRecordCount).toBe(3);
-    const quality = await get<SourceQuality>('/quality');
+    const quality = await get<QualitySummary>('/quality');
     expect(quality.data).toMatchObject({
       rawRecordCount: 241,
       exactDuplicateCount: 1,
@@ -55,6 +57,12 @@ describe('usage analytics over HTTP', () => {
       excludedRecordCount: 3,
       missingP95Count: 2,
       invalidCostCount: 1,
+    });
+    expect(quality.data).not.toHaveProperty('duplicates');
+    expect(quality.data).not.toHaveProperty('conflicts');
+    const records = await get<QualityRecords>('/quality/records');
+    expect(records.data).toMatchObject({
+      duplicates: [{ date: '2026-10-12', service: 'payments-api' }],
       conflicts: [
         {
           date: '2026-10-19',
@@ -63,6 +71,34 @@ describe('usage analytics over HTTP', () => {
         },
       ],
     });
+  });
+
+  it('returns one date-ordered series per service that matches the daily trend', async () => {
+    const query = '?from=2026-10-01&to=2026-10-07';
+    const { data: series } = await get<ServiceTrend[]>(
+      '/services/trends' + query,
+    );
+    expect(series.map(({ serviceId }) => serviceId)).toEqual([
+      'auth-api',
+      'ledger',
+      'media-resize',
+      'notifications',
+      'payments-api',
+      'reports',
+      'search',
+      'web-gateway',
+    ]);
+    const { data: search } = await get<DailyUsage[]>(
+      '/usage/trends?service=search&from=2026-10-01&to=2026-10-07',
+    );
+    expect(
+      series.find(({ serviceId }) => serviceId === 'search')?.days,
+    ).toEqual(search);
+    const { data: filtered } = await get<ServiceTrend[]>(
+      '/services/trends?search=ledger',
+    );
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0]?.days).toHaveLength(30);
   });
 
   it('applies inclusive dates and search consistently and preserves missing measurements', async () => {

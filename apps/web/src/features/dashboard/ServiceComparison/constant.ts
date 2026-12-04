@@ -7,6 +7,7 @@ export const CONSTANT = {
   EMPTY: 'No services match these filters.',
   BY_SERVICE: 'by service, highest first:',
   NO_DATA_FOR: 'No data for',
+  VIEW_ALL: 'View all services',
 } as const;
 
 export const COMPARISON_METRICS = [

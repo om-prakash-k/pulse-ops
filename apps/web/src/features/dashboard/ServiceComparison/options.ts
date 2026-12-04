@@ -1,11 +1,17 @@
 import type { ChartOption } from '../../../components/charts/interface';
-import { chartTheme, readToken } from '../../../components/charts/theme';
+import {
+  chartTheme,
+  readToken,
+  withAlpha,
+} from '../../../components/charts/theme';
 import { formatMetric } from '../../../lib/format';
 import type { ServiceUsageModel } from '../../../models/usageModel';
 import { METRIC } from '../../../shared/constants/metrics';
 import { CONSTANT, type ComparisonMetric } from './constant';
 
 export const BAR_ROW_HEIGHT = 36;
+/** Four explicit corners: zrender cannot animate between a number and an array radius. */
+const BAR_RADIUS = [8, 8, 8, 8];
 
 export const buildComparisonOption = (
   services: ServiceUsageModel[],
@@ -13,8 +19,9 @@ export const buildComparisonOption = (
 ): ChartOption => {
   const theme = chartTheme();
   const { label, colorToken } = METRIC[metric];
+  const color = readToken(colorToken);
   return {
-    color: [readToken(colorToken)],
+    color: [color],
     textStyle: theme.textStyle,
     grid: { left: 4, right: 56, top: 4, bottom: 4, containLabel: true },
     tooltip: {
@@ -32,7 +39,7 @@ export const buildComparisonOption = (
       type: 'value',
       min: 0,
       axisLabel: { show: false },
-      splitLine: theme.splitLine,
+      splitLine: { show: false },
     },
     yAxis: {
       type: 'category',
@@ -47,8 +54,29 @@ export const buildComparisonOption = (
         type: 'bar',
         name: label,
         data: services.map((service) => service[metric]),
-        barMaxWidth: 18,
-        itemStyle: { borderRadius: [0, 4, 4, 0] },
+        barMaxWidth: 16,
+        showBackground: true,
+        backgroundStyle: {
+          color: withAlpha(readToken('--text-secondary'), 0.06),
+          borderRadius: BAR_RADIUS,
+        },
+        itemStyle: {
+          borderRadius: BAR_RADIUS,
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: [
+              { offset: 0, color: withAlpha(color, 0.35) },
+              { offset: 1, color },
+            ],
+          },
+          shadowColor: withAlpha(color, 0.45),
+          shadowBlur: 10,
+        },
+        emphasis: { itemStyle: { shadowBlur: 16 } },
         label: {
           show: true,
           position: 'right',

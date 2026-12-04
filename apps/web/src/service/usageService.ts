@@ -8,6 +8,7 @@ import { SERVICE_MESSAGE } from '../shared/constants/messages';
 import { API_ROUTE } from '../shared/constants/routes';
 import {
   deserializeServices,
+  deserializeServiceTrends,
   deserializeSummary,
   deserializeTrends,
   serializeUsageParams,
@@ -73,6 +74,21 @@ export const trendsQuery = (filters: UsageFilters) =>
         filters,
         deserialize: deserializeTrends,
         message: SERVICE_MESSAGE.TRENDS_LOAD_ERROR,
+        signal,
+      }),
+  });
+
+/** One request for every service's daily series, instead of one per service. */
+export const serviceTrendsQuery = (filters: UsageFilters) =>
+  queryOptions({
+    ...usageQueryDefaults,
+    queryKey: ['usage', 'service-trends', filters] as const,
+    queryFn: ({ signal }) =>
+      getUsage({
+        route: API_ROUTE.SERVICE_TRENDS,
+        filters,
+        deserialize: deserializeServiceTrends,
+        message: SERVICE_MESSAGE.SERVICE_TRENDS_LOAD_ERROR,
         signal,
       }),
   });

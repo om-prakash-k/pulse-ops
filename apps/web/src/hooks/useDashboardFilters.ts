@@ -1,10 +1,15 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import { z } from 'zod';
 import {
   SERVICE_SORT_KEYS,
   type ServiceSortKey,
   type SortOrder,
 } from '../models/usageModel';
+import {
+  readHashLocation,
+  replaceLocation,
+  useHashLocation,
+} from './useHashLocation';
 
 export const DATE_RANGES = ['7d', '14d', '30d', 'custom'] as const;
 export type DateRange = (typeof DATE_RANGES)[number];
@@ -42,8 +47,6 @@ const PARAM = {
   sortBy: 'sort',
   sortOrder: 'order',
 } as const satisfies Record<keyof DashboardFilterState, string>;
-
-const FILTER_CHANGE_EVENT = 'pulseops:filters';
 
 const urlStateSchema = z.object({
   service: z
@@ -93,36 +96,21 @@ const serializeFilterState = (state: DashboardFilterState) => {
   return params.toString();
 };
 
-const subscribe = (onChange: () => void) => {
-  window.addEventListener('popstate', onChange);
-  window.addEventListener(FILTER_CHANGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener('popstate', onChange);
-    window.removeEventListener(FILTER_CHANGE_EVENT, onChange);
-  };
-};
-
-const readQuery = () => window.location.search;
-
+/** Filter changes replace the current history entry, so Back leaves the page instead of undoing filters. */
 const writeFilterState = (state: DashboardFilterState) => {
-  const { pathname, search, hash } = window.location;
-  const query = serializeFilterState(state);
-  const nextSearch = query ? `?${query}` : '';
-  if (nextSearch === search) return;
-  window.history.replaceState(
-    window.history.state,
-    '',
-    `${pathname}${nextSearch}${hash}`,
-  );
-  window.dispatchEvent(new Event(FILTER_CHANGE_EVENT));
+  const { path } = readHashLocation();
+  replaceLocation(path, serializeFilterState(state));
 };
 
 export const updateFilters = (patch: Partial<DashboardFilterState>) =>
-  writeFilterState({ ...parseFilterState(readQuery()), ...patch });
+  writeFilterState({
+    ...parseFilterState(readHashLocation().query),
+    ...patch,
+  });
 
 export const resetFilters = () => writeFilterState(DEFAULT_FILTER_STATE);
 
 export const useDashboardFilters = () => {
-  const query = useSyncExternalStore(subscribe, readQuery);
+  const { query } = useHashLocation();
   return useMemo(() => parseFilterState(query), [query]);
 };

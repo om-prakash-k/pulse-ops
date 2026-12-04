@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { EChart } from '../../../components/charts';
+import { useRouteHref } from '../../../hooks/useHashLocation';
+import { APP_ROUTE } from '../../../shared/constants/routes';
+import { ChartSkeleton, EChart } from '../../../components/charts';
 import { servicesQuery } from '../../../service/usageService';
 import { METRIC, METRIC_COPY } from '../../../shared/constants/metrics';
 import { EmptyState, ErrorState, InfoHint, Select } from '../../../shared/ui';
@@ -21,6 +24,7 @@ const isComparisonMetric = (value: string) =>
 
 export const ServiceComparison = ({ filters }: WidgetProps) => {
   const [metric, setMetric] = useState<ComparisonMetric>('requests');
+  const servicesHref = useRouteHref(APP_ROUTE.SERVICES);
   const { data, isPending, isError, error, refetch, isPlaceholderData } =
     useQuery(servicesQuery(filters, { sortBy: metric, sortOrder: 'desc' }));
 
@@ -70,11 +74,7 @@ export const ServiceComparison = ({ filters }: WidgetProps) => {
           </Select>
         </label>
       </div>
-      {isPending && (
-        <div className="chart-skeleton" role="status" style={{ height: 240 }}>
-          <span className="sr-only">{CONSTANT.LOADING}</span>
-        </div>
-      )}
+      {isPending && <ChartSkeleton height={240} label={CONSTANT.LOADING} />}
       {isError && !data && (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       )}
@@ -93,6 +93,10 @@ export const ServiceComparison = ({ filters }: WidgetProps) => {
           {METRIC_COPY.NO_DATA}: {chart.missing.join(', ')}
         </p>
       )}
+      <a className="widget-link" href={servicesHref}>
+        {CONSTANT.VIEW_ALL}
+        <ArrowRight size={16} aria-hidden="true" />
+      </a>
     </div>
   );
 };

@@ -8,5 +8,7 @@ export interface KpiCardProps {
   detail: string;
   icon: LucideIcon;
   tone: 'requests' | 'error-rate' | 'latency';
+  /** Daily values for the decorative sparkline, oldest first. */
+  trend: (number | null)[];
   partial?: boolean;
 }

@@ -18,3 +18,15 @@ export interface EChartProps {
   label: string;
   height: number;
 }
+
+export interface ChartSkeletonProps {
+  height: number;
+  /** Announced to assistive technology; omit when a parent already announces loading. */
+  label?: string;
+}
+
+export interface SparklineProps {
+  values: (number | null)[];
+  /** Any CSS colour, typically a `var(--chart-*)` token. */
+  color: string;
+}

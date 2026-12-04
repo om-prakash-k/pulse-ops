@@ -4,6 +4,8 @@ export const API_ROUTE = {
   SUMMARY: '/summary',
   TRENDS: '/usage/trends',
   SERVICES: '/services',
+  SERVICE_TRENDS: '/services/trends',
   INSIGHTS: '/insights',
   QUALITY: '/quality',
+  QUALITY_RECORDS: '/quality/records',
 } as const;

@@ -3,10 +3,111 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08111f" />
     <title>PulseOps | Service Intelligence Dashboard</title>
+    <style>
+      /* First-paint loader: shown until React mounts and replaces #root. */
+      html {
+        background: #08111f;
+      }
+      .boot {
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.25rem;
+        background:
+          radial-gradient(
+            ellipse at 20% 10%,
+            rgb(66 217 245 / 14%),
+            transparent 55%
+          ),
+          radial-gradient(
+            ellipse at 85% 90%,
+            rgb(167 139 250 / 14%),
+            transparent 50%
+          ),
+          #08111f;
+        color: #91a4ba;
+        font:
+          0.875rem/1.5 system-ui,
+          sans-serif;
+      }
+      .boot-mark {
+        width: 4rem;
+        height: 4rem;
+        filter: drop-shadow(0 0 18px rgb(66 217 245 / 45%));
+      }
+      .boot-mark path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation: boot-trace 1.6s ease-in-out infinite;
+      }
+      .boot-name {
+        color: #f0f6fc;
+        font-size: 1.125rem;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      @keyframes boot-trace {
+        60%,
+        100% {
+          stroke-dashoffset: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-mark path {
+          animation: none;
+          stroke-dashoffset: 0;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status">
+        <svg
+          class="boot-mark"
+          viewBox="0 0 36 36"
+          fill="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient
+              id="boot-grad"
+              x1="4"
+              y1="4"
+              x2="32"
+              y2="32"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stop-color="#42d9f5" />
+              <stop offset="100%" stop-color="#a78bfa" />
+            </linearGradient>
+          </defs>
+          <rect
+            x="2"
+            y="2"
+            width="32"
+            height="32"
+            rx="9"
+            fill="#101f32"
+            stroke="url(#boot-grad)"
+            stroke-width="1.5"
+          />
+          <path
+            d="M7.5 18.5H12.2L14.5 12.5L18 24.5L21.5 14.5L23.8 18.5H28.5"
+            pathLength="1"
+            stroke="#42d9f5"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span class="boot-name">PulseOps</span>
+        <span>Loading service intelligence…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

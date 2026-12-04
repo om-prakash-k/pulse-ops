@@ -55,13 +55,20 @@ export const useUsageFilters = () => {
     () => catalog.data?.data.map(({ serviceId }) => serviceId) ?? [],
     [catalog.data],
   );
-  /** Drops a service the snapshot does not contain, so controls match the data. */
+  /**
+   * Drops a service the snapshot does not contain, so controls match the data.
+   * Waits for the service list: before it loads every ID would look unknown and
+   * a shared link would lose its service filter.
+   */
+  const catalogLoaded = catalog.data !== undefined;
   const state = useMemo<DashboardFilterState>(
     () =>
-      urlState.service && !serviceIds.includes(urlState.service)
+      catalogLoaded &&
+      urlState.service &&
+      !serviceIds.includes(urlState.service)
         ? { ...urlState, service: null }
         : urlState,
-    [urlState, serviceIds],
+    [urlState, serviceIds, catalogLoaded],
   );
   const hasUnknownService = state.service !== urlState.service;
   useEffect(() => {

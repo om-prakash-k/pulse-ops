@@ -1,5 +1,6 @@
 import type {
   DailyUsage,
+  ServiceTrend,
   ServiceUsage,
   UsageMetrics,
   UsageResponse,
@@ -92,6 +93,13 @@ export const trends = (rows: readonly UsageRow[]): DailyUsage[] => {
     ...aggregate(group),
   }));
 };
+
+/** One date-ordered daily series per service, in service ID order. */
+export const serviceTrends = (rows: readonly UsageRow[]): ServiceTrend[] =>
+  Array.from(groupBy(rows, 'serviceId'), ([serviceId, group]) => ({
+    serviceId,
+    days: trends(group),
+  })).sort((a, b) => a.serviceId.localeCompare(b.serviceId));
 
 export const services = (
   rows: readonly UsageRow[],

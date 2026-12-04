@@ -1,5 +1,6 @@
 import type {
   DailyUsage,
+  ServiceTrend,
   ServiceUsage,
   UsageMetrics,
   UsageResponse,
@@ -8,6 +9,7 @@ import { z } from 'zod';
 import type {
   DailyUsageModel,
   ServiceSort,
+  ServiceTrendModel,
   ServiceUsageModel,
   UsageFilters,
   UsageMetricsModel,
@@ -69,12 +71,28 @@ export const deserializeSummary = deserializeResponse(
   (metrics): UsageMetricsModel => metrics,
 );
 
+const toDailyModels = (days: DailyUsage[]): DailyUsageModel[] =>
+  days
+    .map(({ date, ...metrics }) => ({ ...metrics, date: new Date(date) }))
+    .sort((left, right) => left.date.getTime() - right.date.getTime());
+
 export const deserializeTrends = deserializeResponse(
   z.array(dailySchema),
-  (days): DailyUsageModel[] =>
-    days
-      .map(({ date, ...metrics }) => ({ ...metrics, date: new Date(date) }))
-      .sort((left, right) => left.date.getTime() - right.date.getTime()),
+  toDailyModels,
+);
+
+export const deserializeServiceTrends = deserializeResponse(
+  z.array(
+    z.object({
+      serviceId: z.string().min(1),
+      days: z.array(dailySchema),
+    }) satisfies z.ZodType<ServiceTrend>,
+  ),
+  (series): ServiceTrendModel[] =>
+    series.map(({ serviceId, days }) => ({
+      serviceId,
+      days: toDailyModels(days),
+    })),
 );
 
 export const deserializeServices = deserializeResponse(

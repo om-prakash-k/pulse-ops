@@ -1,19 +1,39 @@
-import { APP_SECTION } from '../../../shared/constants/routes';
-import { Menu } from 'lucide-react';
+import { MAIN_CONTENT_ID } from '../../../shared/constants/routes';
+import { History, Menu } from 'lucide-react';
+import { useRef } from 'react';
 import { Button, Sheet } from '../../../shared/ui';
+import { RouteProgress } from '../RouteProgress';
 import { CONSTANT } from './constant';
 import { Brand } from './Brand';
 import { Navigation } from './Navigation';
 import type { AppShellProps } from './interface';
+import { focusMainContent } from '../../../lib/focus';
+
 export const AppShell = ({ children }: AppShellProps) => {
+  const navigated = useRef(false);
   return (
     <div className="app-shell">
-      <a className="skip-link" href={`#${APP_SECTION.OVERVIEW}`}>
+      {/* Focuses content directly: a hash link would be read as a route. */}
+      <a
+        className="skip-link"
+        href={`#${MAIN_CONTENT_ID}`}
+        onClick={(event) => {
+          event.preventDefault();
+          focusMainContent();
+        }}
+      >
         {CONSTANT.SKIP_TO_CONTENT}
       </a>
       <aside className="sidebar">
         <Brand />
         <Navigation />
+        <div className="sidebar-footer">
+          <History size={16} aria-hidden="true" />
+          <span>
+            {CONSTANT.SNAPSHOT_LABEL}
+            <small>{CONSTANT.SNAPSHOT_NOTE}</small>
+          </span>
+        </div>
       </aside>
       <div className="workspace">
         <header className="topbar">
@@ -31,16 +51,25 @@ export const AppShell = ({ children }: AppShellProps) => {
                   <Menu size={20} />
                 </Button>
               }
+              onCloseAutoFocus={(event) => {
+                if (!navigated.current) return;
+                // After a page change, focus the new page rather than the menu button.
+                navigated.current = false;
+                event.preventDefault();
+                window.scrollTo(0, 0);
+                focusMainContent();
+              }}
             >
-              <Navigation inSheet />
+              <Navigation
+                onNavigate={() => {
+                  navigated.current = true;
+                }}
+              />
             </Sheet>
           </div>
+          <RouteProgress />
         </header>
-        <main
-          id={APP_SECTION.OVERVIEW}
-          tabIndex={-1}
-          className="workspace-content"
-        >
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="workspace-content">
           {children}
         </main>
       </div>

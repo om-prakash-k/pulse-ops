@@ -19,6 +19,11 @@ export interface ServiceUsageModel extends UsageMetricsModel {
   serviceId: string;
 }
 
+export interface ServiceTrendModel {
+  serviceId: string;
+  days: DailyUsageModel[];
+}
+
 export interface UsageSelectionModel {
   from: Date | null;
   to: Date | null;

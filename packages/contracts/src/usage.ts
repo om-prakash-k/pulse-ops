@@ -40,7 +40,13 @@ export interface UsageInsight {
   status: 'critical' | 'warning' | 'insufficient_data';
 }
 
-interface AuditRow {
+/** Daily metrics for one service, used for per-service sparklines. */
+export interface ServiceTrend {
+  serviceId: string;
+  days: DailyUsage[];
+}
+
+export interface AuditRow {
   date: string;
   service: string;
   region: string;
@@ -63,8 +69,20 @@ export interface SourceQuality {
   loadedAt: string;
   sha256: string;
   duplicates: AuditRow[];
-  conflicts: { date: string; serviceId: string; records: AuditRow[] }[];
+  conflicts: ConflictGroup[];
 }
+
+export interface ConflictGroup {
+  date: string;
+  serviceId: string;
+  records: AuditRow[];
+}
+
+/** `GET /quality`: source-wide counts and metadata, without audit rows. */
+export type QualitySummary = Omit<SourceQuality, 'duplicates' | 'conflicts'>;
+
+/** `GET /quality/records`: the audit rows behind the duplicate and conflict counts. */
+export type QualityRecords = Pick<SourceQuality, 'duplicates' | 'conflicts'>;
 
 export interface ApiErrorResponse {
   error: {

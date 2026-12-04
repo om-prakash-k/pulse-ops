@@ -31,7 +31,20 @@ const mediumDate = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 });
 
+const exactUsd = new Intl.NumberFormat('en', {
+  style: 'currency',
+  currency: 'USD',
+});
+const dateTime = new Intl.DateTimeFormat('en', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
 export const formatCount = (value: number) => wholeNumber.format(value);
+/** Cents-precise, for audit rows that show raw source values. */
+export const formatExactUsd = (value: number) => exactUsd.format(value);
+/** Local date and time, for timestamps such as when the API loaded the file. */
+export const formatDateTime = (value: Date) => dateTime.format(value);
 export const formatCompact = (value: number) => compactNumber.format(value);
 export const formatShortDate = (value: Date) => shortDate.format(value);
 export const formatMediumDate = (value: Date) => mediumDate.format(value);
