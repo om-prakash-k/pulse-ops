@@ -21,6 +21,8 @@ export const handleApiError: ErrorRequestHandler<unknown, ApiErrorResponse> = (
     return;
   }
   if (error instanceof QueryValidationError) {
+    // The request logger adds these to the 400 line, so logs show *why* it failed.
+    response.locals.validation = error.details;
     response.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
@@ -30,7 +32,10 @@ export const handleApiError: ErrorRequestHandler<unknown, ApiErrorResponse> = (
     });
     return;
   }
-  console.error(error);
+  // pino-http logs `response.err` (message and stack) on the 500 request line.
+  // The client only ever sees the generic message below.
+  (response as typeof response & { err?: unknown }).err =
+    error instanceof Error ? error : new Error(String(error));
   response.status(500).json({
     error: {
       code: 'INTERNAL_ERROR',
