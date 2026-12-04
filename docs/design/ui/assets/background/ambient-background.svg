@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" fill="none">
+  <defs>
+    <radialGradient id="cyanGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(180 120) rotate(28) scale(640 420)">
+      <stop offset="0%" stop-color="#42D9F5" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#08111F" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="violetGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1220 740) rotate(-24) scale(620 420)">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#08111F" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1440" height="900" fill="#08111F" />
+  <rect width="1440" height="900" fill="url(#cyanGlow)" />
+  <rect width="1440" height="900" fill="url(#violetGlow)" />
+</svg>
