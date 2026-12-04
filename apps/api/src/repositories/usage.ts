@@ -6,13 +6,9 @@ import { mapUsage } from '../mappers/usage.ts';
 import type { UsageRow } from '../mappers/usage.ts';
 import type { SourceQuality } from '@pulseops/contracts';
 
-export interface UsageRepository {
-  readonly records: readonly UsageRow[];
-  readonly excluded: readonly UsageRow[];
-  readonly quality: SourceQuality;
-}
+import type { UsageRepository } from './interface.ts';
 
-export function loadUsageRepository(): UsageRepository {
+export const loadUsageRepository = (): UsageRepository => {
   const bytes = readFileSync(
     new URL('../../../../data/service-usage.json', import.meta.url),
   );
@@ -82,4 +78,4 @@ export function loadUsageRepository(): UsageRepository {
       duplicates,
     },
   };
-}
+};

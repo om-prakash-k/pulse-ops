@@ -5,10 +5,10 @@ import { aggregate, groupBy } from './usage.ts';
 
 const millisecondsPerDay = 86_400_000;
 
-export function insights(
+export const insights = (
   rows: readonly UsageRow[],
   { from, to }: UsageResponse<unknown>['meta'],
-): UsageInsight[] {
+): UsageInsight[] => {
   if (!from || !to || rows.length === 0) return [];
   const end = Date.parse(to);
   const dayBeforeEnd = (offset: number) =>
@@ -87,4 +87,4 @@ export function insights(
       priority[a.status] - priority[b.status] ||
       a.serviceId.localeCompare(b.serviceId),
   );
-}
+};

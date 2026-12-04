@@ -53,6 +53,22 @@ Write the Express backend, React frontend, shared contracts, tests and project s
 
 Use each tool's required format for declarative files, including JSON for package manifests and compiler options, YAML for pnpm and GitHub Actions, and shell entry points for Husky.
 
+Prefer named `const` arrow functions for React components, callbacks, and module helpers. Use method syntax for class methods and constructors. Use destructuring, object shorthand, and other modern JavaScript syntax where they make the code easier to read.
+
+Use interfaces for named object contracts and component props, and type aliases for unions and derived types. Model finite choices with literal unions, `as const` values, or Zod enums when runtime validation is needed. Native TypeScript enums require an emitted runtime representation, so the API's Node type-stripping workflow uses these erasable forms.
+
+Keep component-owned user-facing copy, including accessible labels and state messages, in a colocated `constant.ts` module exported as `CONSTANT` with `as const`. Put shared primitive copy alongside the primitives. Static HTML metadata belongs in the HTML entry point.
+
+### Component and service boundaries
+
+Keep each major component in its own file. Colocate prop interfaces in `interface.ts`. Destructure props at the component that consumes them and use composition or a query hook to avoid passing data through unrelated layout components. Put reusable UI in `apps/web/src/shared/ui/` and shared route constants in the respective app's `src/shared/constants/`. Scope feature-specific copy to its owner.
+
+Frontend services under `apps/web/src/service/` own Axios requests, cancellation, response validation and error normalization. TanStack Query owns server state and its typed pending, success and error states. Use stable resource keys including any filters. Explicit refreshes and successful mutations invalidate affected keys. The fixed snapshot stays fresh until invalidated.
+
+Define wire DTOs in `packages/contracts` using JSON-compatible values. Backend handlers construct typed DTOs and serialize them with Express `response.json()`. Keep dates on the wire as ISO strings and preserve nulls for missing values. Axios parses the JSON on receipt. Validate the fields a frontend service consumes with Zod in `service/dto/`, then map the validated DTO to a frontend model in `models/`. For the snapshot, the mapper converts calendar dates to UTC `Date` values and the query cache holds the model. Components consume the model and format it for display. Use explicit mapping for outgoing request DTOs when a write endpoint needs one. The current JSON flow uses Axios, Express, and Zod for serialization, parsing, and validation.
+
+Lazy-load feature boundaries with a local Suspense fallback. Match a skeleton to the region awaiting data, keep existing content during refresh, and use an inline error with retry for an initial load failure. Use an accessible toast for a background refresh failure when cached content is still available.
+
 ## 3. Avoid unnecessary dependencies
 
 - Do not add Zustand unless shared UI state becomes genuinely complex. React state/context plus TanStack Query should be enough initially.

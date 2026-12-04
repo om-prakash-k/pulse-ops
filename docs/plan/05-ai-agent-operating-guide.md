@@ -71,6 +71,7 @@ Do not execute multiple sprints in one request unless the user explicitly asks.
 ## 5. Engineering rules
 
 - TypeScript strict mode; do not silence errors with `any`, `@ts-ignore` or unsafe casts without a documented reason.
+- Follow the [TypeScript and UI copy conventions](01-architecture-and-stack.md#typescript-across-the-repository) for new and modified code.
 - Validate source data and external query parameters at runtime.
 - Keep business logic out of route handlers and React components.
 - Use explicit DTOs and mappers.

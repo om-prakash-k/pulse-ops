@@ -1,6 +1,6 @@
 # PulseOps
 
-PulseOps is a Service Intelligence Dashboard for operations leads reviewing traffic, reliability and latency across eight services. This foundation includes a minimal React entry page, an Express health endpoint and a shared TypeScript contract.
+PulseOps is a Service Intelligence Dashboard for operations leads reviewing traffic, reliability and latency across eight services. The current application includes a responsive overview shell, a dataset details panel, and an Express analytics API with shared TypeScript contracts.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ pnpm dev
 
 Open the [frontend](http://localhost:5173) or the [API health endpoint](http://localhost:3000/health). Vite prints the effective frontend URL at startup. To work on one application, use `pnpm dev:web` or `pnpm dev:api`.
 
-The API listens on port 3000 by default. To override it, set `PORT` in your shell or copy [.env.example](.env.example) to `.env` at the root and edit it. Shell values take precedence. The frontend requires no environment variables.
+The API listens on port 3000 by default. To override it, set `PORT` in your shell or copy [.env.example](.env.example) to `.env` at the root and edit it. Shell values take precedence. Vite uses the same port setting to proxy `/api` in development. Run both apps to load the dataset details in the overview.
 
 ## Workspace
 

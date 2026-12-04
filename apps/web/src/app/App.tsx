@@ -1,8 +1,33 @@
-export function App() {
+import { SnapshotSkeleton } from '../features/overview/DataSource/SnapshotSkeleton';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import { AppShell } from '../components/layout/AppShell';
+import { lazy, Suspense } from 'react';
+import { Card } from '../shared/ui';
+import { CONSTANT } from './constant';
+
+const DataSource = lazy(async () => {
+  const { DataSource } = await import('../features/overview/DataSource');
+  return { default: DataSource };
+});
+
+export const App = () => {
   return (
-    <main>
-      <h1>PulseOps</h1>
-      <p>Service Intelligence Dashboard</p>
-    </main>
+    <Tooltip.Provider>
+      <AppShell>
+        <div className="page-heading">
+          <h1>{CONSTANT.OVERVIEW}</h1>
+          <p>{CONSTANT.OVERVIEW_DESCRIPTION}</p>
+        </div>
+        <Suspense
+          fallback={
+            <Card>
+              <SnapshotSkeleton />
+            </Card>
+          }
+        >
+          <DataSource />
+        </Suspense>
+      </AppShell>
+    </Tooltip.Provider>
   );
-}
+};

@@ -28,11 +28,11 @@ describe('usage analytics over HTTP', () => {
     await server?.[Symbol.asyncDispose]();
   });
 
-  async function get<T>(path: string): Promise<UsageResponse<T>> {
+  const get = async <T>(path: string): Promise<UsageResponse<T>> => {
     const response = await fetch(base + path);
     expect(response.status).toBe(200);
     return (await response.json()) as UsageResponse<T>;
-  }
+  };
 
   it('reconciles the full-source summary and quality audit', async () => {
     const { data, meta } = await get<UsageMetrics>('/summary');

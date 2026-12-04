@@ -5,25 +5,30 @@ import type {
   UsageResponse,
 } from '@pulseops/contracts';
 import type { UsageRow } from '../mappers/usage.ts';
-import type { UsageRepository } from '../repositories/usage.ts';
+import type { UsageRepository } from '../repositories/interface.ts';
 import type { UsageQuery } from '../validators/usage-query.ts';
 
-export function aggregate(rows: readonly UsageRow[]): UsageMetrics {
+export const aggregate = (rows: readonly UsageRow[]): UsageMetrics => {
   let requests = 0;
   let errors = 0;
   let p95Total = 0;
   let p95Count = 0;
   let costCents = 0;
   let validCostCount = 0;
-  for (const row of rows) {
-    requests += row.requests;
-    errors += row.errors;
-    if (row.p95Ms !== null) {
-      p95Total += row.p95Ms;
+  for (const {
+    requests: rowRequests,
+    errors: rowErrors,
+    p95Ms,
+    costCents: rowCostCents,
+  } of rows) {
+    requests += rowRequests;
+    errors += rowErrors;
+    if (p95Ms !== null) {
+      p95Total += p95Ms;
       p95Count++;
     }
-    if (row.costCents !== null) {
-      costCents += row.costCents;
+    if (rowCostCents !== null) {
+      costCents += rowCostCents;
       validCostCount++;
     }
   }
@@ -37,9 +42,12 @@ export function aggregate(rows: readonly UsageRow[]): UsageMetrics {
     p95Count,
     validCostCount,
   };
-}
+};
 
-export function groupBy(rows: readonly UsageRow[], key: 'date' | 'serviceId') {
+export const groupBy = (
+  rows: readonly UsageRow[],
+  key: 'date' | 'serviceId',
+) => {
   const groups = new Map<string, UsageRow[]>();
   for (const row of rows) {
     const group = groups.get(row[key]) ?? [];
@@ -47,12 +55,15 @@ export function groupBy(rows: readonly UsageRow[], key: 'date' | 'serviceId') {
     groups.set(row[key], group);
   }
   return groups;
-}
+};
 
-export function selectUsage(repository: UsageRepository, query: UsageQuery) {
+export const selectUsage = (
+  { records, excluded, quality }: UsageRepository,
+  query: UsageQuery,
+) => {
   const {
-    from = repository.quality.from,
-    to = repository.quality.to,
+    from = quality.from,
+    to = quality.to,
     service,
     region,
     search,
@@ -70,22 +81,22 @@ export function selectUsage(repository: UsageRepository, query: UsageQuery) {
     service: service ?? null,
     region: region ?? null,
     search: search || null,
-    excludedRecordCount: repository.excluded.filter(matches).length,
+    excludedRecordCount: excluded.filter(matches).length,
   };
-  return { rows: repository.records.filter(matches), meta };
-}
+  return { rows: records.filter(matches), meta };
+};
 
-export function trends(rows: readonly UsageRow[]): DailyUsage[] {
+export const trends = (rows: readonly UsageRow[]): DailyUsage[] => {
   return Array.from(groupBy(rows, 'date'), ([date, group]) => ({
     date,
     ...aggregate(group),
   }));
-}
+};
 
-export function services(
+export const services = (
   rows: readonly UsageRow[],
   query: UsageQuery,
-): ServiceUsage[] {
+): ServiceUsage[] => {
   const key = query.sortBy ?? 'requests';
   const direction =
     (query.sortOrder ?? (key === 'serviceId' ? 'asc' : 'desc')) === 'asc'
@@ -105,4 +116,4 @@ export function services(
     if (right === null) return -1;
     return direction * (left - right);
   });
-}
+};
