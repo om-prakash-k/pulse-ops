@@ -27,6 +27,8 @@ The API listens on port 3000 by default. To override it, set `PORT` in your shel
 
 `GET /health` returns HTTP 200 with `{"status":"ok"}`. It reports that the API can serve requests. The listener is separate from the Express application so tests can bind an ephemeral port.
 
+The versioned usage API serves summary, trend, service, insight, and data quality responses from the bundled dataset. See the [API documentation](docs/engineering/api/usage-api.md) for supported filters and smoke-test commands.
+
 ## Commands
 
 | Command                            | Action                                                      |

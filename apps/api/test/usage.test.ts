@@ -1,0 +1,142 @@
+import type {
+  DailyUsage,
+  ServiceUsage,
+  SourceQuality,
+  UsageInsight,
+  UsageMetrics,
+  UsageResponse,
+} from '@pulseops/contracts';
+import { once } from 'node:events';
+import type { Server } from 'node:http';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { app } from '../src/app.ts';
+
+describe('usage analytics over HTTP', () => {
+  let server: Server;
+  let base: string;
+
+  beforeAll(async () => {
+    server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string')
+      throw new Error('Expected a TCP listener.');
+    base = `http://127.0.0.1:${address.port}/api/v1`;
+  });
+
+  afterAll(async () => {
+    await server?.[Symbol.asyncDispose]();
+  });
+
+  async function get<T>(path: string): Promise<UsageResponse<T>> {
+    const response = await fetch(base + path);
+    expect(response.status).toBe(200);
+    return (await response.json()) as UsageResponse<T>;
+  }
+
+  it('reconciles the full-source summary and quality audit', async () => {
+    const { data, meta } = await get<UsageMetrics>('/summary');
+    expect(data).toMatchObject({
+      requests: 44133921,
+      errors: 167073,
+      recordCount: 238,
+      p95Count: 236,
+      validCostCount: 237,
+      costUsd: 16616.27,
+    });
+    expect(data.errorRate).toBeCloseTo(0.378559, 6);
+    expect(data.meanDailyP95Ms).toBeCloseTo(296.394, 3);
+    expect(meta.excludedRecordCount).toBe(3);
+    const quality = await get<SourceQuality>('/quality');
+    expect(quality.data).toMatchObject({
+      rawRecordCount: 241,
+      exactDuplicateCount: 1,
+      conflictGroupCount: 1,
+      excludedRecordCount: 3,
+      missingP95Count: 2,
+      invalidCostCount: 1,
+      conflicts: [
+        {
+          date: '2026-10-19',
+          serviceId: 'payments-api',
+          records: [{ service: 'payments-api' }, { service: 'Payments-API' }],
+        },
+      ],
+    });
+  });
+
+  it('applies inclusive dates and search consistently and preserves missing measurements', async () => {
+    const query =
+      '?from=2026-10-09&to=2026-10-09&search=SEARCH&region=ap-southeast-1';
+    const summary = await get<UsageMetrics>('/summary' + query);
+    const trends = await get<DailyUsage[]>('/usage/trends' + query);
+    const services = await get<ServiceUsage[]>('/services' + query);
+    expect(summary.data).toMatchObject({ requests: 273809, costUsd: null });
+    expect(trends.data).toEqual([{ date: '2026-10-09', ...summary.data }]);
+    expect(services.data).toEqual([{ serviceId: 'search', ...summary.data }]);
+    const missing = await get<UsageMetrics>(
+      '/summary?service=media-resize&from=2026-10-05&to=2026-10-05',
+    );
+    expect(missing.data).toMatchObject({
+      requests: 56975,
+      meanDailyP95Ms: null,
+      p95Count: 0,
+    });
+    const conflict = await get<UsageMetrics>(
+      '/summary?service=payments-api&from=2026-10-19&to=2026-10-19',
+    );
+    expect(conflict.data).toMatchObject({ recordCount: 0, errorRate: null });
+    expect(conflict.meta.excludedRecordCount).toBe(2);
+  });
+
+  it('sorts dates and service metrics and returns evidence-backed insights', async () => {
+    const { data: daily } = await get<DailyUsage[]>('/usage/trends');
+    expect(daily.map((point) => point.date)).toEqual(
+      Array.from(
+        { length: 30 },
+        (_, index) => `2026-10-${String(index + 1).padStart(2, '0')}`,
+      ),
+    );
+    const { data: ranked } = await get<ServiceUsage[]>(
+      '/services?sortBy=requests&sortOrder=asc',
+    );
+    const requests = ranked.map((service) => service.requests);
+    expect(requests).toEqual([...requests].sort((a, b) => a - b));
+    const { data: evidence } = await get<UsageInsight[]>(
+      '/insights?service=search',
+    );
+    expect(evidence).toContainEqual(
+      expect.objectContaining({
+        serviceId: 'search',
+        metric: 'meanDailyP95Ms',
+        currentWindow: { from: '2026-10-26', to: '2026-10-30' },
+        baselineWindow: { from: '2026-10-21', to: '2026-10-25' },
+        change: expect.any(Number),
+      }),
+    );
+    const { data: short } = await get<UsageInsight[]>(
+      '/insights?service=search&from=2026-10-29',
+    );
+    expect(short).toMatchObject([
+      { status: 'insufficient_data' },
+      { status: 'insufficient_data' },
+    ]);
+  });
+
+  it.each([
+    'from=2026-02-30',
+    'from=2026-10-20&to=2026-10-01',
+    'service=unknown',
+    'sortBy=unknown',
+    'search=a&search=b',
+  ])('returns a structured 400 for %s', async (query) => {
+    const response = await fetch(base + '/summary?' + query);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: {
+        code: 'VALIDATION_ERROR',
+        details: [expect.objectContaining({ message: expect.any(String) })],
+      },
+    });
+  });
+});

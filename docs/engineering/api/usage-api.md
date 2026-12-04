@@ -1,0 +1,21 @@
+# Usage analytics API
+
+Start the API with `pnpm dev:api`. The examples use the default port of 3000. In Windows PowerShell, use `pnpm.cmd dev:api` and `curl.exe` if PowerShell resolves the default launchers differently.
+
+```sh
+curl -fsS http://localhost:3000/health
+curl -fsS http://localhost:3000/api/v1/summary
+curl -fsS "http://localhost:3000/api/v1/usage/trends?service=search&from=2026-10-21&to=2026-10-30"
+curl -fsS "http://localhost:3000/api/v1/services?sortBy=requests&sortOrder=desc"
+curl -fsS "http://localhost:3000/api/v1/insights?service=search"
+curl -fsS http://localhost:3000/api/v1/quality
+curl -isS "http://localhost:3000/api/v1/summary?from=2026-10-20&to=2026-10-01"
+```
+
+The unfiltered summary should return 44,133,921 requests and 167,073 errors across 238 trusted rows. The final request should return HTTP 400 with `error.code` set to `VALIDATION_ERROR`. See the [data quality report](../data/data-quality.md) for the complete acceptance values.
+
+Analytics responses have `data` and `meta` fields. Optional query parameters are `service`, `region`, `from`, `to`, and `search`. Dates are inclusive calendar dates in YYYY-MM-DD format and default to the source bounds when omitted. Search matches substrings in service IDs and regions without regard to case. Repeated or unknown parameters return HTTP 400.
+
+The service list accepts `sortBy` values `serviceId`, `requests`, `errors`, `errorRate`, `meanDailyP95Ms`, and `costUsd`, plus `sortOrder=asc|desc`. The default is descending requests. Undefined measurements sort last and ties use ascending service ID.
+
+Error rate is expressed in percent. An error-rate insight's change is in percentage points, and a mean daily P95 insight's change is in relative percent. A coverage shortfall returns `insufficient_data` for the affected metric. The quality endpoint reports source-wide counts in `data` and selection-specific excluded row counts in `meta`.
