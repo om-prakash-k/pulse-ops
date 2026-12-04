@@ -1,5 +1,7 @@
 # Usage analytics API
 
+The full contract is in [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1). It lists every endpoint, parameter and schema, with real request and response examples for the success, empty, missing-data and error cases. Open it in Swagger UI or Redoc, or import it into Postman (Import → file) to get a ready-made collection.
+
 Start the API with `pnpm dev:api`. The examples use the default port of 3000. In Windows PowerShell, use `pnpm.cmd dev:api` and `curl.exe` if PowerShell resolves the default launchers differently.
 
 ```sh
