@@ -26,7 +26,7 @@ Choose stable, compatible, actively maintained releases at implementation time. 
 
 | Area | Choice | Reason |
 |---|---|---|
-| Runtime | Node.js 24 LTS | Supported LTS runtime; verify current patch at setup |
+| Runtime | Node.js 26 LTS | Active LTS since 2026-10-28; pinned in `.nvmrc` and `engines.node` |
 | Package manager | pnpm | Workspace support and reproducible installs |
 | Frontend | React + Vite + TypeScript | Fast SPA build, suited to interactive dashboard |
 | Backend | Express + TypeScript | Small, explicit API server |

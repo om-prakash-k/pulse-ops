@@ -1,0 +1,5 @@
+# Same gate as CI, in the same order: lint, formatting, types, tests, then the
+# production build and a check that it produced every deployable file.
+# Tests run before the build: they use the TypeScript sources, fail faster,
+# and there is no point building output that fails its tests.
+pnpm check

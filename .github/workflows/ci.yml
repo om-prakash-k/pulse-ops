@@ -1,20 +1,67 @@
 name: CI
+
 on:
   pull_request:
   push:
-    branches: [main, develop]
+    branches: [main, develop, qa, staging]
+
 permissions:
   contents: read
+
+# A newer push to the same branch or pull request cancels the run in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+
 jobs:
-  check:
+  # Fast feedback: every check that reads the source, in the same order as
+  # `pnpm check`. Tests run on the TypeScript sources, before any build.
+  validate:
+    name: Lint, format, typecheck and test
     runs-on: ubuntu-latest
-    env:
-      HUSKY: '0'
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-      - uses: pnpm/action-setup@v4
+          node-version-file: .nvmrc
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - name: ESLint
+        run: pnpm lint
+      - name: Prettier
+        run: pnpm format:check
+      - name: TypeScript
+        run: pnpm typecheck
+      - name: Tests
+        run: pnpm test
+
+  # Runs only after validation passes, so a failed check never produces a build.
+  build:
+    name: Build and verify output
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build API and web
+        run: pnpm build
+      - name: Verify build output
+        run: pnpm verify:build
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulseops-build-${{ github.sha }}
+          path: |
+            apps/api/dist
+            apps/web/dist
+          retention-days: 7
+          if-no-files-found: error

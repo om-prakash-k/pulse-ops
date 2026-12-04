@@ -1,4 +1,7 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
+import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
+import { beforeSendAnalytics, beforeSendSpeedInsights } from '../lib/analytics';
 import { Suspense, useEffect, useRef } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { PageSkeleton } from '../components/layout/PageSkeleton';
@@ -38,6 +41,13 @@ export const App = () => {
           <Page />
         </Suspense>
       </AppShell>
+      {/* Free Vercel tiers (cookieless visits and real-user performance),
+          inactive until enabled in the project dashboard. Vercel's script only
+          notices path changes, never hash changes. With `route` set it stops
+          auto-tracking and sends a page view per route change, so filter edits
+          on the same page don't count as visits. */}
+      <Analytics route={route} path={route} beforeSend={beforeSendAnalytics} />
+      <SpeedInsights route={route} beforeSend={beforeSendSpeedInsights} />
     </Tooltip.Provider>
   );
 };
