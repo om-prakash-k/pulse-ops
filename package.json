@@ -1,0 +1,36 @@
+{
+  "name": "pulseops",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @pulseops/api --filter @pulseops/web run dev",
+    "dev:web": "pnpm --filter @pulseops/web dev",
+    "dev:api": "pnpm --filter @pulseops/api dev",
+    "build": "pnpm -r run build",
+    "start": "pnpm --filter @pulseops/api start",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r run test",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@commitlint/types": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "husky": "9.1.7",
+    "jiti": "2.7.0",
+    "lint-staged": "17.6.3",
+    "prettier": "3.10.2",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "8.74.0"
+  }
+}

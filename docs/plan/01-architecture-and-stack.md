@@ -47,6 +47,12 @@ Choose stable, compatible, actively maintained releases at implementation time. 
 
 Use current compatible stable versions when the project is scaffolded. Verify package peer dependencies before pinning. Avoid `latest` in committed manifests.
 
+### TypeScript across the repository
+
+Write the Express backend, React frontend, shared contracts, tests and project scripts in strict TypeScript. Use `.tsx` for JSX. Use typed configurations wherever a tool supports them, including Vite, ESLint, Prettier, Commitlint and lint-staged. Run `pnpm typecheck` to check the root tool configurations and all workspaces.
+
+Use each tool's required format for declarative files, including JSON for package manifests and compiler options, YAML for pnpm and GitHub Actions, and shell entry points for Husky.
+
 ## 3. Avoid unnecessary dependencies
 
 - Do not add Zustand unless shared UI state becomes genuinely complex. React state/context plus TanStack Query should be enough initially.

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.husky/_/
+pnpm-lock.yaml
+# Preserve the supplied planning documents and reference assets.
+docs/plan/
+docs/design/ui/
